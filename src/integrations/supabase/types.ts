@@ -176,6 +176,286 @@ export type Database = {
         }
         Relationships: []
       }
+      crm_activities: {
+        Row: {
+          activity_type: string
+          created_at: string
+          customer_id: string | null
+          details: string | null
+          followup_date: string | null
+          id: string
+          lead_id: string | null
+          performed_by: string | null
+          summary: string
+        }
+        Insert: {
+          activity_type?: string
+          created_at?: string
+          customer_id?: string | null
+          details?: string | null
+          followup_date?: string | null
+          id?: string
+          lead_id?: string | null
+          performed_by?: string | null
+          summary: string
+        }
+        Update: {
+          activity_type?: string
+          created_at?: string
+          customer_id?: string | null
+          details?: string | null
+          followup_date?: string | null
+          id?: string
+          lead_id?: string | null
+          performed_by?: string | null
+          summary?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_activities_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "crm_activities_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "crm_leads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      crm_leads: {
+        Row: {
+          assigned_to: string | null
+          contact_email: string | null
+          contact_name: string
+          contact_phone: string
+          created_at: string
+          customer_id: string | null
+          division: string
+          estimated_value: number | null
+          expected_close_date: string | null
+          id: string
+          lead_number: string
+          lost_reason: string | null
+          next_followup_date: string | null
+          notes: string | null
+          organization_name: string | null
+          priority: string
+          requested_service: string | null
+          source: string | null
+          stage: string
+          updated_at: string
+        }
+        Insert: {
+          assigned_to?: string | null
+          contact_email?: string | null
+          contact_name: string
+          contact_phone: string
+          created_at?: string
+          customer_id?: string | null
+          division?: string
+          estimated_value?: number | null
+          expected_close_date?: string | null
+          id?: string
+          lead_number?: string
+          lost_reason?: string | null
+          next_followup_date?: string | null
+          notes?: string | null
+          organization_name?: string | null
+          priority?: string
+          requested_service?: string | null
+          source?: string | null
+          stage?: string
+          updated_at?: string
+        }
+        Update: {
+          assigned_to?: string | null
+          contact_email?: string | null
+          contact_name?: string
+          contact_phone?: string
+          created_at?: string
+          customer_id?: string | null
+          division?: string
+          estimated_value?: number | null
+          expected_close_date?: string | null
+          id?: string
+          lead_number?: string
+          lost_reason?: string | null
+          next_followup_date?: string | null
+          notes?: string | null
+          organization_name?: string | null
+          priority?: string
+          requested_service?: string | null
+          source?: string | null
+          stage?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "crm_leads_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      customer_contacts: {
+        Row: {
+          created_at: string
+          customer_id: string
+          department: string | null
+          designation: string | null
+          email: string | null
+          id: string
+          is_primary: boolean | null
+          name: string
+          phone: string | null
+        }
+        Insert: {
+          created_at?: string
+          customer_id: string
+          department?: string | null
+          designation?: string | null
+          email?: string | null
+          id?: string
+          is_primary?: boolean | null
+          name: string
+          phone?: string | null
+        }
+        Update: {
+          created_at?: string
+          customer_id?: string
+          department?: string | null
+          designation?: string | null
+          email?: string | null
+          id?: string
+          is_primary?: boolean | null
+          name?: string
+          phone?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customer_contacts_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      customers: {
+        Row: {
+          county: string | null
+          created_at: string
+          customer_category: string | null
+          customer_code: string
+          customer_type: string
+          email: string | null
+          id: string
+          kra_pin: string | null
+          physical_address: string | null
+          primary_phone: string
+          registered_name: string
+          secondary_phone: string | null
+          status: string
+          sub_county: string | null
+          trading_name: string | null
+          updated_at: string
+        }
+        Insert: {
+          county?: string | null
+          created_at?: string
+          customer_category?: string | null
+          customer_code?: string
+          customer_type?: string
+          email?: string | null
+          id?: string
+          kra_pin?: string | null
+          physical_address?: string | null
+          primary_phone: string
+          registered_name: string
+          secondary_phone?: string | null
+          status?: string
+          sub_county?: string | null
+          trading_name?: string | null
+          updated_at?: string
+        }
+        Update: {
+          county?: string | null
+          created_at?: string
+          customer_category?: string | null
+          customer_code?: string
+          customer_type?: string
+          email?: string | null
+          id?: string
+          kra_pin?: string | null
+          physical_address?: string | null
+          primary_phone?: string
+          registered_name?: string
+          secondary_phone?: string | null
+          status?: string
+          sub_county?: string | null
+          trading_name?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      davis_consultations: {
+        Row: {
+          category: string
+          challenge_description: string
+          consultation_type: string | null
+          created_at: string
+          email: string
+          full_name: string
+          id: string
+          internal_notes: string | null
+          location: string | null
+          organization: string | null
+          phone: string | null
+          reference_no: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          category: string
+          challenge_description: string
+          consultation_type?: string | null
+          created_at?: string
+          email: string
+          full_name: string
+          id?: string
+          internal_notes?: string | null
+          location?: string | null
+          organization?: string | null
+          phone?: string | null
+          reference_no?: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          challenge_description?: string
+          consultation_type?: string | null
+          created_at?: string
+          email?: string
+          full_name?: string
+          id?: string
+          internal_notes?: string | null
+          location?: string | null
+          organization?: string | null
+          phone?: string | null
+          reference_no?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       davis_portfolio: {
         Row: {
           created_at: string
@@ -446,6 +726,226 @@ export type Database = {
         }
         Relationships: []
       }
+      quotation_items: {
+        Row: {
+          created_at: string
+          description: string
+          id: string
+          item_type: string
+          quantity: number
+          quotation_id: string
+          sort_order: number
+          total_price: number
+          unit: string
+          unit_price: number
+        }
+        Insert: {
+          created_at?: string
+          description: string
+          id?: string
+          item_type?: string
+          quantity?: number
+          quotation_id: string
+          sort_order?: number
+          total_price?: number
+          unit?: string
+          unit_price?: number
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          id?: string
+          item_type?: string
+          quantity?: number
+          quotation_id?: string
+          sort_order?: number
+          total_price?: number
+          unit?: string
+          unit_price?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quotation_items_quotation_id_fkey"
+            columns: ["quotation_id"]
+            isOneToOne: false
+            referencedRelation: "quotations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      quotation_versions: {
+        Row: {
+          change_summary: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          items_snapshot: Json
+          quotation_id: string
+          total_amount: number
+          version_number: number
+        }
+        Insert: {
+          change_summary?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          items_snapshot: Json
+          quotation_id: string
+          total_amount: number
+          version_number: number
+        }
+        Update: {
+          change_summary?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          items_snapshot?: Json
+          quotation_id?: string
+          total_amount?: number
+          version_number?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quotation_versions_quotation_id_fkey"
+            columns: ["quotation_id"]
+            isOneToOne: false
+            referencedRelation: "quotations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      quotations: {
+        Row: {
+          approved_by: string | null
+          contact_id: string | null
+          created_at: string
+          currency: string
+          customer_id: string | null
+          customer_notes: string | null
+          delivery_terms: string | null
+          discount_amount: number
+          division: string
+          equipment_subtotal: number
+          id: string
+          labour_charge: number
+          labour_percentage: number | null
+          lead_id: string | null
+          payment_terms: string | null
+          prepared_by: string | null
+          quotation_number: string
+          rejection_reason: string | null
+          service_request_id: string | null
+          status: string
+          subtotal: number
+          tax_amount: number
+          tax_treatment: string
+          title: string
+          total_amount: number
+          transport_charge: number
+          updated_at: string
+          valid_until: string | null
+          version: number
+        }
+        Insert: {
+          approved_by?: string | null
+          contact_id?: string | null
+          created_at?: string
+          currency?: string
+          customer_id?: string | null
+          customer_notes?: string | null
+          delivery_terms?: string | null
+          discount_amount?: number
+          division: string
+          equipment_subtotal?: number
+          id?: string
+          labour_charge?: number
+          labour_percentage?: number | null
+          lead_id?: string | null
+          payment_terms?: string | null
+          prepared_by?: string | null
+          quotation_number?: string
+          rejection_reason?: string | null
+          service_request_id?: string | null
+          status?: string
+          subtotal?: number
+          tax_amount?: number
+          tax_treatment?: string
+          title?: string
+          total_amount?: number
+          transport_charge?: number
+          updated_at?: string
+          valid_until?: string | null
+          version?: number
+        }
+        Update: {
+          approved_by?: string | null
+          contact_id?: string | null
+          created_at?: string
+          currency?: string
+          customer_id?: string | null
+          customer_notes?: string | null
+          delivery_terms?: string | null
+          discount_amount?: number
+          division?: string
+          equipment_subtotal?: number
+          id?: string
+          labour_charge?: number
+          labour_percentage?: number | null
+          lead_id?: string | null
+          payment_terms?: string | null
+          prepared_by?: string | null
+          quotation_number?: string
+          rejection_reason?: string | null
+          service_request_id?: string | null
+          status?: string
+          subtotal?: number
+          tax_amount?: number
+          tax_treatment?: string
+          title?: string
+          total_amount?: number
+          transport_charge?: number
+          updated_at?: string
+          valid_until?: string | null
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quotations_contact_id_fkey"
+            columns: ["contact_id"]
+            isOneToOne: false
+            referencedRelation: "customer_contacts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quotations_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quotations_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "crm_leads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quotations_service_request_id_fkey"
+            columns: ["service_request_id"]
+            isOneToOne: false
+            referencedRelation: "my_requests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "quotations_service_request_id_fkey"
+            columns: ["service_request_id"]
+            isOneToOne: false
+            referencedRelation: "service_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       request_files: {
         Row: {
           created_at: string
@@ -543,6 +1043,7 @@ export type Database = {
           client_type: string | null
           county: string
           created_at: string
+          customer_id: string | null
           description: string
           division_details: Json
           division_id: string
@@ -576,6 +1077,7 @@ export type Database = {
           client_type?: string | null
           county: string
           created_at?: string
+          customer_id?: string | null
           description: string
           division_details?: Json
           division_id: string
@@ -609,6 +1111,7 @@ export type Database = {
           client_type?: string | null
           county?: string
           created_at?: string
+          customer_id?: string | null
           description?: string
           division_details?: Json
           division_id?: string
@@ -636,7 +1139,15 @@ export type Database = {
           user_id?: string | null
           whatsapp?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "service_requests_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       showcase_items: {
         Row: {
@@ -758,6 +1269,42 @@ export type Database = {
         }
         Relationships: []
       }
+      system_maintenance: {
+        Row: {
+          emergency_contact: string | null
+          expected_restoration: string | null
+          id: string
+          is_active: boolean
+          maintenance_type: string
+          message: string
+          title: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          emergency_contact?: string | null
+          expected_restoration?: string | null
+          id?: string
+          is_active?: boolean
+          maintenance_type?: string
+          message?: string
+          title?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          emergency_contact?: string | null
+          expected_restoration?: string | null
+          id?: string
+          is_active?: boolean
+          maintenance_type?: string
+          message?: string
+          title?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -778,6 +1325,151 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      work_order_tasks: {
+        Row: {
+          category: string | null
+          completed_at: string | null
+          completed_by: string | null
+          created_at: string
+          id: string
+          is_completed: boolean
+          sort_order: number
+          task_name: string
+          work_order_id: string
+        }
+        Insert: {
+          category?: string | null
+          completed_at?: string | null
+          completed_by?: string | null
+          created_at?: string
+          id?: string
+          is_completed?: boolean
+          sort_order?: number
+          task_name: string
+          work_order_id: string
+        }
+        Update: {
+          category?: string | null
+          completed_at?: string | null
+          completed_by?: string | null
+          created_at?: string
+          id?: string
+          is_completed?: boolean
+          sort_order?: number
+          task_name?: string
+          work_order_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "work_order_tasks_work_order_id_fkey"
+            columns: ["work_order_id"]
+            isOneToOne: false
+            referencedRelation: "work_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      work_orders: {
+        Row: {
+          actual_completion: string | null
+          actual_start: string | null
+          assigned_manager_id: string | null
+          assigned_technician_name: string | null
+          completion_deadline: string | null
+          completion_notes: string | null
+          created_at: string
+          customer_id: string | null
+          customer_signoff_date: string | null
+          customer_signoff_name: string | null
+          description: string | null
+          division: string
+          id: string
+          location: string | null
+          quotation_id: string | null
+          scheduled_date: string | null
+          service_request_id: string | null
+          status: string
+          title: string
+          updated_at: string
+          work_order_number: string
+        }
+        Insert: {
+          actual_completion?: string | null
+          actual_start?: string | null
+          assigned_manager_id?: string | null
+          assigned_technician_name?: string | null
+          completion_deadline?: string | null
+          completion_notes?: string | null
+          created_at?: string
+          customer_id?: string | null
+          customer_signoff_date?: string | null
+          customer_signoff_name?: string | null
+          description?: string | null
+          division: string
+          id?: string
+          location?: string | null
+          quotation_id?: string | null
+          scheduled_date?: string | null
+          service_request_id?: string | null
+          status?: string
+          title: string
+          updated_at?: string
+          work_order_number?: string
+        }
+        Update: {
+          actual_completion?: string | null
+          actual_start?: string | null
+          assigned_manager_id?: string | null
+          assigned_technician_name?: string | null
+          completion_deadline?: string | null
+          completion_notes?: string | null
+          created_at?: string
+          customer_id?: string | null
+          customer_signoff_date?: string | null
+          customer_signoff_name?: string | null
+          description?: string | null
+          division?: string
+          id?: string
+          location?: string | null
+          quotation_id?: string | null
+          scheduled_date?: string | null
+          service_request_id?: string | null
+          status?: string
+          title?: string
+          updated_at?: string
+          work_order_number?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "work_orders_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "work_orders_quotation_id_fkey"
+            columns: ["quotation_id"]
+            isOneToOne: false
+            referencedRelation: "quotations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "work_orders_service_request_id_fkey"
+            columns: ["service_request_id"]
+            isOneToOne: false
+            referencedRelation: "my_requests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "work_orders_service_request_id_fkey"
+            columns: ["service_request_id"]
+            isOneToOne: false
+            referencedRelation: "service_requests"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {
@@ -1051,6 +1743,7 @@ export type Database = {
           client_type: string | null
           county: string
           created_at: string
+          customer_id: string | null
           description: string
           division_details: Json
           division_id: string
