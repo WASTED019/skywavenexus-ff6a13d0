@@ -8,3 +8,4 @@
 - Preserve legacy service-line records and request IDs while grouping their public presentation into the three approved corporate categories; this avoids breaking existing requests and CMS content.
 - Public Davis media responses must be limited to image paths referenced by the published portfolio; this keeps the private media bucket from becoming a general file-read endpoint.
 - Role-check helpers callable from authenticated requests must only answer for the caller's own identity, except trusted service-role operations; this prevents enumerating other users' privileges.
+- Keep Davis session, request, crypto, and privileged storage logic in server-only helpers; browser calls use server-function wrappers so server APIs stay out of client bundles.

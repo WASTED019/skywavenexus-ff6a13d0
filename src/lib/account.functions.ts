@@ -37,7 +37,7 @@ const signInSchema = identifierSchema.extend({
 });
 
 export const signInWithIdentifier = createServerFn({ method: "POST" })
-  .inputValidator((data: unknown) => signInSchema.parse(data))
+  .validator((data: unknown) => signInSchema.parse(data))
   .handler(async ({ data }) => {
     const admin = await adminClient();
     const { data: email } = await admin.rpc("resolve_login_email", {
@@ -77,7 +77,7 @@ const resetSchema = identifierSchema.extend({
 });
 
 export const requestPasswordResetFn = createServerFn({ method: "POST" })
-  .inputValidator((data: unknown) => resetSchema.parse(data))
+  .validator((data: unknown) => resetSchema.parse(data))
   .handler(async ({ data }) => {
     const admin = await adminClient();
 
@@ -107,7 +107,7 @@ const completePasswordResetSchema = z.object({
 
 export const completePasswordResetFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: unknown) => completePasswordResetSchema.parse(data))
+  .validator((data: unknown) => completePasswordResetSchema.parse(data))
   .handler(async ({ data, context }) => {
     const { data: approved, error: approvalError } = await context.supabase.rpc(
       "consume_password_reset_approval",

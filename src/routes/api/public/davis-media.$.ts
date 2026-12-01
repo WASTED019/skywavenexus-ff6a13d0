@@ -12,7 +12,7 @@ export const Route = createFileRoute("/api/public/davis-media/$")({
         if (!/^[A-Za-z0-9._-]+\.(jpg|jpeg|png|webp)$/.test(raw)) {
           return new Response("Not found", { status: 404 });
         }
-        const { canServeDavisMedia } = await import("@/lib/davis.functions");
+        const { canServeDavisMedia } = await import("@/lib/davis.server");
         if (!(await canServeDavisMedia(raw))) {
           return new Response("Not found", { status: 404 });
         }
