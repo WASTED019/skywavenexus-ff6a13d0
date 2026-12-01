@@ -64,6 +64,13 @@
       "when": 1794183050483,
       "tag": "0008_scope_role_checks_to_current_user",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796094122324,
+      "tag": "0009_tighten_selected_public_access_rules",
+      "breakpoints": true
     }
   ]
 }
