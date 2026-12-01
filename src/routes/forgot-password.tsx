@@ -28,15 +28,10 @@ function ForgotPassword() {
     setBusy(true);
     try {
       const res = await requestPasswordResetFn({
-        data: {
-          identifier: parsed.data.identifier,
-          redirectTo: `${window.location.origin}/reset-password`,
-        },
+        data: { identifier: parsed.data.identifier },
       });
-      if (res.sent) {
-        setInfo("If that account exists and has been approved, a reset link has been sent. Check your email.");
-      } else {
-        setInfo("Your password reset request has been submitted. The office will review and approve it shortly. After approval, return to this page and submit again to receive your reset link.");
+      if (res.submitted) {
+        setInfo("If your account is eligible, you’ll receive a reset email. Otherwise, the office will review your request.");
       }
     } catch {
       setError("Something went wrong. Please try again later.");

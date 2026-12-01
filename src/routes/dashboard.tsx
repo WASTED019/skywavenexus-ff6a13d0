@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { z } from "zod";
 import { QuoteBox } from "@/components/QuoteBox";
+import { accountCanSignIn } from "@/lib/security-inputs";
 
 type Req = {
   id: string;
@@ -26,6 +27,7 @@ type Profile = {
   phone: string | null;
   whatsapp: string | null;
   delete_requested: boolean;
+  is_active: boolean;
 };
 
 export const Route = createFileRoute("/dashboard")({
@@ -128,12 +130,24 @@ function CustomerDashboard() {
       const { data: roles } = await supabase.from("user_roles").select("role").eq("user_id", session.user.id);
       if ((roles ?? []).some((r) => ["admin","super_admin","staff","viewer"].includes(r.role))) { navigate({ to: "/admin" }); return; }
 
-      const [{ data: prof }, { data: reqs }] = await Promise.all([
-        supabase.from("profiles").select("username, full_name, email, phone, whatsapp, delete_requested").eq("id", session.user.id).maybeSingle(),
-        supabase.from("my_requests").select("id, ref, status, division_name, service_name, admin_feedback, created_at, quote_amount, quote_currency, quote_accepted_at").order("created_at", { ascending: false }),
-      ]);
+      const { data: prof, error: profileError } = await supabase
+        .from("profiles")
+        .select("username, full_name, email, phone, whatsapp, delete_requested, is_active")
+        .eq("id", session.user.id)
+        .maybeSingle();
       if (!active) return;
-      setProfile(prof as Profile | null);
+      if (profileError || !accountCanSignIn(prof)) {
+        await supabase.auth.signOut();
+        navigate({ to: "/" });
+        return;
+      }
+
+      const { data: reqs } = await supabase
+        .from("my_requests")
+        .select("id, ref, status, division_name, service_name, admin_feedback, created_at, quote_amount, quote_currency, quote_accepted_at")
+        .order("created_at", { ascending: false });
+      if (!active) return;
+      setProfile(prof as Profile);
       setRequests((reqs ?? []) as Req[]);
       setLoading(false);
     })();

@@ -648,6 +648,7 @@ export type Database = {
           id: string
           identifier: string
           reason: string | null
+          recovery_token_hash: string | null
           requested_at: string
           status: string
           user_id: string | null
@@ -660,6 +661,7 @@ export type Database = {
           id?: string
           identifier: string
           reason?: string | null
+          recovery_token_hash?: string | null
           requested_at?: string
           status?: string
           user_id?: string | null
@@ -672,6 +674,7 @@ export type Database = {
           id?: string
           identifier?: string
           reason?: string | null
+          recovery_token_hash?: string | null
           requested_at?: string
           status?: string
           user_id?: string | null
@@ -1579,6 +1582,7 @@ export type Database = {
           id: string
           identifier: string
           reason: string | null
+          recovery_token_hash: string | null
           requested_at: string
           status: string
           user_id: string | null
@@ -1653,6 +1657,7 @@ export type Database = {
           id: string
           identifier: string
           reason: string | null
+          recovery_token_hash: string | null
           requested_at: string
           status: string
           user_id: string | null

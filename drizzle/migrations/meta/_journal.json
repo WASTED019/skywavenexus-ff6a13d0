@@ -71,6 +71,27 @@
       "when": 1796094122324,
       "tag": "0009_tighten_selected_public_access_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796095655593,
+      "tag": "0010_secure_reset_and_showcase_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796095823658,
+      "tag": "0011_protect_removed_account_requests",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796095839908,
+      "tag": "0012_merge_removed_account_read_policy",
+      "breakpoints": true
     }
   ]
 }

@@ -4,8 +4,7 @@ import { z } from "zod";
 
 import { createLovableAiGatewayProvider, getLovableAiGatewayRunId } from "@/lib/ai-gateway.server";
 import { ASSISTANT_SYSTEM_PROMPT } from "@/lib/assistant-knowledge";
-
-type ChatRequestBody = { messages?: unknown };
+import { parseChatMessages } from "@/lib/security-inputs";
 
 const clip = (value: string | null | undefined, max: number) =>
   typeof value === "string" && value.trim() ? value.trim().slice(0, max) : null;
@@ -14,19 +13,30 @@ export const Route = createFileRoute("/api/chat")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const { messages } = (await request.json()) as ChatRequestBody;
-        if (!Array.isArray(messages)) {
-          return new Response("Messages are required", { status: 400 });
+        const declaredSize = Number(request.headers.get("content-length") ?? "0");
+        if (Number.isFinite(declaredSize) && declaredSize > 24_000) {
+          return new Response("Message too large.", { status: 413 });
         }
 
-        // Unrestricted resource consumption guard (OWASP API4:2023 / LLM Top 10 "Unbounded Consumption"):
-        // cap conversation length and total payload so a script cannot burn AI credits.
-        if (messages.length > 40) {
-          return new Response("Conversation too long. Please start a new chat.", { status: 413 });
+        let bodyText: string;
+        try {
+          bodyText = await request.text();
+        } catch {
+          return new Response("Messages are required", { status: 400 });
         }
-        const payloadSize = JSON.stringify(messages).length;
-        if (payloadSize > 24_000) {
+        if (new TextEncoder().encode(bodyText).byteLength > 24_000) {
           return new Response("Message too large.", { status: 413 });
+        }
+
+        let body: unknown;
+        try {
+          body = JSON.parse(bodyText);
+        } catch {
+          return new Response("Messages are required", { status: 400 });
+        }
+        const messages = parseChatMessages(body);
+        if (!messages) {
+          return new Response("Invalid chat messages", { status: 400 });
         }
 
         const key = process.env["LOVABLE_API_KEY"];

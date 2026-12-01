@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { completePasswordResetFn } from "@/lib/account.functions";
+import { isRecoveryToken } from "@/lib/security-inputs";
 import { z } from "zod";
 
 export const Route = createFileRoute("/reset-password")({
@@ -21,16 +22,21 @@ function ResetPassword() {
   const navigate = useNavigate();
   const completePasswordReset = useServerFn(completePasswordResetFn);
   const [ready, setReady] = useState(false);
+  const [recoveryToken, setRecoveryToken] = useState("");
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
+    const token = new URLSearchParams(window.location.search).get("recovery") ?? "";
+    if (!isRecoveryToken(token)) return;
+    setRecoveryToken(token);
+
     // Supabase handles the recovery token automatically and emits PASSWORD_RECOVERY
     const { data: sub } = supabase.auth.onAuthStateChange((event) => {
       if (event === "PASSWORD_RECOVERY") setReady(true);
     });
-    // Also accept an existing session (user clicked link and was signed in)
+    // The URL token is also checked by the server before any password change.
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (session) setReady(true);
     });
@@ -49,7 +55,9 @@ function ResetPassword() {
 
     setBusy(true);
     try {
-      const result = await completePasswordReset({ data: { password: parsed.data.password } });
+      const result = await completePasswordReset({
+        data: { password: parsed.data.password, recoveryToken },
+      });
       if (!result.ok) { setError(result.message); return; }
       setInfo("Password updated. Redirecting…");
       setTimeout(() => navigate({ to: "/dashboard" }), 1000);

@@ -1,7 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
+import { getRequestUrl } from "@tanstack/react-start/server";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { accountCanSignIn, recoveryTokenSchema } from "@/lib/security-inputs";
 
 /**
  * Server-side sign-in and password-reset helpers.
@@ -55,6 +57,16 @@ export const signInWithIdentifier = createServerFn({ method: "POST" })
     });
     if (error || !signIn.session) return failure;
 
+    const { data: profile, error: profileError } = await admin
+      .from("profiles")
+      .select("is_active, delete_requested")
+      .eq("id", signIn.session.user.id)
+      .maybeSingle();
+    if (profileError || !accountCanSignIn(profile)) {
+      await anon.auth.signOut({ scope: "global" });
+      return failure;
+    }
+
     const { data: roles } = await admin
       .from("user_roles")
       .select("role")
@@ -72,12 +84,19 @@ export const signInWithIdentifier = createServerFn({ method: "POST" })
     };
   });
 
-const resetSchema = identifierSchema.extend({
-  redirectTo: z.string().url().max(500),
-});
+function createRecoveryToken(): string {
+  const bytes = new Uint8Array(32);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function hashRecoveryToken(token: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
 
 export const requestPasswordResetFn = createServerFn({ method: "POST" })
-  .validator((data: unknown) => resetSchema.parse(data))
+  .validator((data: unknown) => identifierSchema.parse(data))
   .handler(async ({ data }) => {
     const admin = await adminClient();
 
@@ -90,25 +109,87 @@ export const requestPasswordResetFn = createServerFn({ method: "POST" })
         identifier: data.identifier,
       });
       if (email) {
-        const anon = serverPublishableClient();
-        await anon.auth.resetPasswordForEmail(email, { redirectTo: data.redirectTo });
-        return { sent: true as const };
+        const { data: profile } = await admin
+          .from("profiles")
+          .select("id")
+          .eq("email", email)
+          .maybeSingle();
+
+        if (profile?.id) {
+          const now = new Date().toISOString();
+          const { data: resetRequest } = await admin
+            .from("password_reset_requests")
+            .select("id")
+            .eq("user_id", profile.id)
+            .eq("status", "approved")
+            .gt("expires_at", now)
+            .order("requested_at", { ascending: false })
+            .limit(1)
+            .maybeSingle();
+
+          if (resetRequest) {
+            const recoveryToken = createRecoveryToken();
+            const tokenHash = await hashRecoveryToken(recoveryToken);
+            const { error: tokenError } = await admin
+              .from("password_reset_requests")
+              .update({ recovery_token_hash: tokenHash })
+              .eq("id", resetRequest.id)
+              .eq("status", "approved")
+              .gt("expires_at", now);
+
+            if (!tokenError) {
+              const redirectTo = new URL("/reset-password", getRequestUrl().origin);
+              redirectTo.searchParams.set("recovery", recoveryToken);
+              const anon = serverPublishableClient();
+              const { error: emailError } = await anon.auth.resetPasswordForEmail(email, {
+                redirectTo: redirectTo.toString(),
+              });
+              if (emailError) {
+                await admin
+                  .from("password_reset_requests")
+                  .update({ recovery_token_hash: null })
+                  .eq("id", resetRequest.id)
+                  .eq("recovery_token_hash", tokenHash);
+              }
+              return { submitted: true as const };
+            }
+          }
+        }
       }
     }
 
     // Queue a request for Super Admin approval. Throttled inside the RPC.
     await admin.rpc("request_password_reset", { _identifier: data.identifier });
-    return { sent: false as const };
+    return { submitted: true as const };
   });
 
 const completePasswordResetSchema = z.object({
   password: z.string().min(8).max(128),
+  recoveryToken: recoveryTokenSchema,
 });
 
 export const completePasswordResetFn = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((data: unknown) => completePasswordResetSchema.parse(data))
   .handler(async ({ data, context }) => {
+    const tokenHash = await hashRecoveryToken(data.recoveryToken);
+    const { data: matchingRequest, error: tokenError } = await context.supabase
+      .from("password_reset_requests")
+      .select("id")
+      .eq("user_id", context.userId)
+      .eq("status", "approved")
+      .gt("expires_at", new Date().toISOString())
+      .eq("recovery_token_hash", tokenHash)
+      .limit(1)
+      .maybeSingle();
+
+    if (tokenError || !matchingRequest) {
+      return {
+        ok: false as const,
+        message: "Open the current password reset link from your email to continue.",
+      };
+    }
+
     const { data: approved, error: approvalError } = await context.supabase.rpc(
       "consume_password_reset_approval",
     );

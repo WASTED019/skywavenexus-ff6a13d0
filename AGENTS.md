@@ -9,3 +9,4 @@
 - Public Davis media responses must be limited to image paths referenced by the published portfolio; this keeps the private media bucket from becoming a general file-read endpoint.
 - Role-check helpers callable from authenticated requests must only answer for the caller's own identity, except trusted service-role operations; this prevents enumerating other users' privileges.
 - Keep Davis session, request, crypto, and privileged storage logic in server-only helpers; browser calls use server-function wrappers so server APIs stay out of client bundles.
+- Keep security-sensitive request parsing in pure shared helpers so server handlers and focused tests enforce the same input rules.
