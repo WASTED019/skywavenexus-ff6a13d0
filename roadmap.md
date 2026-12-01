@@ -14,4 +14,4 @@
 - [x] Audit and fix verified remaining issues across the main SkyWave site and the isolated /davis portfolio, prioritizing safe, low-credit changes and preserving data/access boundaries.
 - [x] Secure password recovery approvals with one-time email proof and super-admin-only approval changes.
 - [x] Block inactive accounts from signing in, protect unpublished projects, and reject caller-supplied assistant instruction roles.
-- [ ] Add a per-visitor public chat usage cap after approval of the suggested 20 messages per hour.
+- [x] Add an approved 20-message hourly cap to public chat before AI usage.

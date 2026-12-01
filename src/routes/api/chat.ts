@@ -42,6 +42,52 @@ export const Route = createFileRoute("/api/chat")({
         const key = process.env["LOVABLE_API_KEY"];
         if (!key) return new Response("AI assistant is not configured", { status: 500 });
 
+        const visitorIp = request.headers.get("cf-connecting-ip")?.trim();
+        if (!visitorIp) {
+          return new Response("Chat is temporarily unavailable.", {
+            status: 503,
+            headers: { "Cache-Control": "no-store" },
+          });
+        }
+
+        const hmacKey = await crypto.subtle.importKey(
+          "raw",
+          new TextEncoder().encode(key),
+          { name: "HMAC", hash: "SHA-256" },
+          false,
+          ["sign"],
+        );
+        const visitorDigest = await crypto.subtle.sign(
+          "HMAC",
+          hmacKey,
+          new TextEncoder().encode(visitorIp),
+        );
+        const visitorHash = Array.from(new Uint8Array(visitorDigest), (byte) =>
+          byte.toString(16).padStart(2, "0"),
+        ).join("");
+
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { data: quotaRows, error: quotaError } = await supabaseAdmin.rpc(
+          "consume_public_chat_slot",
+          { _visitor_hash: visitorHash },
+        );
+        const quota = quotaRows?.[0];
+        if (quotaError || !quota) {
+          console.error("[chat-rate-limit] usage check failed");
+          return new Response("Chat is temporarily unavailable.", {
+            status: 503,
+            headers: { "Cache-Control": "no-store" },
+          });
+        }
+        if (!quota.allowed) {
+          return new Response("Hourly chat limit reached. Please try again later.", {
+            status: 429,
+            headers: {
+              "Cache-Control": "no-store",
+              "Retry-After": String(quota.retry_after_seconds),
+            },
+          });
+        }
 
         const initialRunId = getLovableAiGatewayRunId(request);
         const gateway = createLovableAiGatewayProvider(key, initialRunId);
@@ -61,7 +107,6 @@ export const Route = createFileRoute("/api/chat")({
           }),
           execute: async (input) => {
             try {
-              const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
               const { error } = await supabaseAdmin.from("chatbot_leads").insert({
                 name: clip(input.name, 120),
                 phone: clip(input.phone, 40),

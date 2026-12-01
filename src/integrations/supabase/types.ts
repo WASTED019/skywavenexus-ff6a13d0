@@ -729,6 +729,27 @@ export type Database = {
         }
         Relationships: []
       }
+      public_chat_rate_limits: {
+        Row: {
+          message_count: number
+          updated_at: string
+          visitor_hash: string
+          window_started_at: string
+        }
+        Insert: {
+          message_count: number
+          updated_at?: string
+          visitor_hash: string
+          window_started_at: string
+        }
+        Update: {
+          message_count?: number
+          updated_at?: string
+          visitor_hash?: string
+          window_started_at?: string
+        }
+        Relationships: []
+      }
       quotation_items: {
         Row: {
           created_at: string
@@ -1596,6 +1617,14 @@ export type Database = {
       }
       clear_reset_flag: { Args: never; Returns: undefined }
       consume_password_reset_approval: { Args: never; Returns: boolean }
+      consume_public_chat_slot: {
+        Args: { _visitor_hash: string }
+        Returns: {
+          allowed: boolean
+          remaining: number
+          retry_after_seconds: number
+        }[]
+      }
       customer_can_reset: { Args: { _identifier: string }; Returns: boolean }
       delete_blog_post: { Args: { _id: string }; Returns: undefined }
       delete_career_post: { Args: { _id: string }; Returns: undefined }

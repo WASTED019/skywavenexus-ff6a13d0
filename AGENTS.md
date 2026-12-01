@@ -10,3 +10,4 @@
 - Role-check helpers callable from authenticated requests must only answer for the caller's own identity, except trusted service-role operations; this prevents enumerating other users' privileges.
 - Keep Davis session, request, crypto, and privileged storage logic in server-only helpers; browser calls use server-function wrappers so server APIs stay out of client bundles.
 - Keep security-sensitive request parsing in pure shared helpers so server handlers and focused tests enforce the same input rules.
+- Enforce anonymous chat quotas with a database-backed one-hour counter keyed by an HMAC of the trusted edge IP; this works across server instances without storing raw addresses.
