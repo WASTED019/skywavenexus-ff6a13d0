@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { useEffect, useMemo, useState, useCallback } from "react";
@@ -10,6 +11,7 @@ import { hasMin, can, roleLabel, type Role, rank } from "@/lib/permissions";
 import { SocialAccountsEditor } from "@/components/SocialAccountsEditor";
 import { readSocialSettings, writeSocialSettings, type SocialAccount } from "@/lib/social-accounts";
 import { Button } from "@/components/ui/button";
+import { approvePasswordResetAndSendEmailFn } from "@/lib/account.functions";
 
 const STATUSES = ["New","Reviewed","Contacted","Quotation Sent","Quote Accepted","In Progress","Completed","Rejected / Not suitable"] as const;
 const PRIORITIES = ["Low","Medium","High","Urgent"] as const;
@@ -910,6 +912,7 @@ type Reset = { id: string; identifier: string; email: string|null; status: strin
 function ResetsPanel() {
   const [list, setList] = useState<Reset[]>([]);
   const [msg, setMsg] = useState("");
+  const approveAndSend = useServerFn(approvePasswordResetAndSendEmailFn);
 
   const reload = async () => {
     const { data } = await supabase.from("password_reset_requests").select("*").order("requested_at", { ascending: false });
@@ -918,9 +921,13 @@ function ResetsPanel() {
   useEffect(() => { reload(); }, []);
 
   const approve = async (id: string) => {
-    const { error } = await supabase.rpc("approve_password_reset", { _id: id });
-    setMsg(error ? error.message : "Approved. The user can now request the reset email.");
-    if (!error) reload();
+    try {
+      const result = await approveAndSend({ data: { id } });
+      setMsg(result.message);
+      if (result.ok) await reload();
+    } catch {
+      setMsg("The reset request could not be processed. Please try again.");
+    }
   };
   const reject = async (id: string) => {
     const reason = prompt("Reason (optional):") || "";
@@ -948,10 +955,12 @@ function ResetsPanel() {
                   <td className="px-3 py-2 text-xs">{r.status}{expired && r.status === "pending" ? " (expired)" : ""}</td>
                   <td className="px-3 py-2 text-xs">{new Date(r.expires_at).toLocaleString()}</td>
                   <td className="px-3 py-2">
-                    {r.status === "pending" && !expired ? (
+                    {(r.status === "pending" || r.status === "approved") && !expired ? (
                       <div className="flex gap-1">
-                        <button onClick={() => approve(r.id)} className="rounded-md bg-brand-blue px-3 py-1 text-xs font-semibold text-white">Approve</button>
-                        <button onClick={() => reject(r.id)} className="rounded-md border border-destructive px-3 py-1 text-xs text-destructive">Reject</button>
+                        <button onClick={() => approve(r.id)} className="rounded-md bg-brand-blue px-3 py-1 text-xs font-semibold text-white">
+                          {r.status === "pending" ? "Approve & email link" : "Resend reset link"}
+                        </button>
+                        {r.status === "pending" && <button onClick={() => reject(r.id)} className="rounded-md border border-destructive px-3 py-1 text-xs text-destructive">Reject</button>}
                       </div>
                     ) : <span className="text-xs text-muted-foreground">—</span>}
                   </td>

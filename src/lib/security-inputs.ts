@@ -21,6 +21,10 @@ export type SafeChatMessage = {
   parts: Array<{ type: "text"; text: string }>;
 };
 
+export function modelSafeChatMessages(messages: SafeChatMessage[]): SafeChatMessage[] {
+  return messages.filter((message) => message.role === "user");
+}
+
 export function accountCanSignIn(
   profile: { is_active: boolean; delete_requested: boolean } | null,
 ): boolean {

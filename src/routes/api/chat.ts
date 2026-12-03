@@ -4,7 +4,7 @@ import { z } from "zod";
 
 import { createLovableAiGatewayProvider, getLovableAiGatewayRunId } from "@/lib/ai-gateway.server";
 import { ASSISTANT_SYSTEM_PROMPT } from "@/lib/assistant-knowledge";
-import { parseChatMessages } from "@/lib/security-inputs";
+import { modelSafeChatMessages, parseChatMessages } from "@/lib/security-inputs";
 
 const clip = (value: string | null | undefined, max: number) =>
   typeof value === "string" && value.trim() ? value.trim().slice(0, max) : null;
@@ -132,7 +132,7 @@ export const Route = createFileRoute("/api/chat")({
         const result = streamText({
           model: gateway("google/gemini-3.6-flash"),
           system: ASSISTANT_SYSTEM_PROMPT,
-          messages: await convertToModelMessages(messages as UIMessage[]),
+          messages: await convertToModelMessages(modelSafeChatMessages(messages) as UIMessage[]),
           tools: { save_lead: saveLead },
           stopWhen: stepCountIs(50),
         });

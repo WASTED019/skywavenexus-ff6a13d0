@@ -105,62 +105,101 @@ export const requestPasswordResetFn = createServerFn({ method: "POST" })
     });
 
     if (approved) {
-      const { data: email } = await admin.rpc("resolve_login_email", {
-        identifier: data.identifier,
-      });
-      if (email) {
-        const { data: profile } = await admin
-          .from("profiles")
-          .select("id")
-          .eq("email", email)
-          .maybeSingle();
-
-        if (profile?.id) {
-          const now = new Date().toISOString();
-          const { data: resetRequest } = await admin
-            .from("password_reset_requests")
-            .select("id")
-            .eq("user_id", profile.id)
-            .eq("status", "approved")
-            .gt("expires_at", now)
-            .order("requested_at", { ascending: false })
-            .limit(1)
-            .maybeSingle();
-
-          if (resetRequest) {
-            const recoveryToken = createRecoveryToken();
-            const tokenHash = await hashRecoveryToken(recoveryToken);
-            const { error: tokenError } = await admin
-              .from("password_reset_requests")
-              .update({ recovery_token_hash: tokenHash })
-              .eq("id", resetRequest.id)
-              .eq("status", "approved")
-              .gt("expires_at", now);
-
-            if (!tokenError) {
-              const redirectTo = new URL("/reset-password", getRequestUrl().origin);
-              redirectTo.searchParams.set("recovery", recoveryToken);
-              const anon = serverPublishableClient();
-              const { error: emailError } = await anon.auth.resetPasswordForEmail(email, {
-                redirectTo: redirectTo.toString(),
-              });
-              if (emailError) {
-                await admin
-                  .from("password_reset_requests")
-                  .update({ recovery_token_hash: null })
-                  .eq("id", resetRequest.id)
-                  .eq("recovery_token_hash", tokenHash);
-              }
-              return { submitted: true as const };
-            }
-          }
-        }
-      }
+      return { submitted: true as const };
     }
 
     // Queue a request for Super Admin approval. Throttled inside the RPC.
     await admin.rpc("request_password_reset", { _identifier: data.identifier });
     return { submitted: true as const };
+  });
+
+const approvePasswordResetSchema = z.object({ id: z.string().uuid() });
+
+export const approvePasswordResetAndSendEmailFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((data: unknown) => approvePasswordResetSchema.parse(data))
+  .handler(async ({ data, context }) => {
+    const { data: isSuperAdmin, error: roleError } = await context.supabase.rpc("has_role", {
+      _user_id: context.userId,
+      _role: "super_admin",
+    });
+    if (roleError || !isSuperAdmin) {
+      return { ok: false as const, message: "Only super admins can approve password resets." };
+    }
+
+    const admin = await adminClient();
+    const { data: currentRequest, error: requestError } = await admin
+      .from("password_reset_requests")
+      .select("id,user_id,email,status,expires_at")
+      .eq("id", data.id)
+      .maybeSingle();
+    if (requestError || !currentRequest || !currentRequest.user_id || !currentRequest.email) {
+      return { ok: false as const, message: "This reset request could not be processed." };
+    }
+    if (currentRequest.user_id === context.userId) {
+      return { ok: false as const, message: "You cannot approve your own password reset." };
+    }
+    if (Date.parse(currentRequest.expires_at) <= Date.now()) {
+      return { ok: false as const, message: "This reset request has expired." };
+    }
+    if (currentRequest.status !== "pending" && currentRequest.status !== "approved") {
+      return { ok: false as const, message: "This reset request is no longer available." };
+    }
+
+    if (currentRequest.status === "pending") {
+      const { error: approvalError } = await context.supabase.rpc("approve_password_reset", {
+        _id: data.id,
+      });
+      if (approvalError) {
+        return { ok: false as const, message: "This reset request could not be approved." };
+      }
+    }
+
+    const now = new Date().toISOString();
+    const { data: approvedRequest, error: approvedError } = await admin
+      .from("password_reset_requests")
+      .select("id,email")
+      .eq("id", data.id)
+      .eq("status", "approved")
+      .gt("expires_at", now)
+      .maybeSingle();
+    if (approvedError || !approvedRequest?.email) {
+      return { ok: false as const, message: "The approved request is no longer available." };
+    }
+
+    const recoveryToken = createRecoveryToken();
+    const tokenHash = await hashRecoveryToken(recoveryToken);
+    const { data: updatedRequest, error: tokenError } = await admin
+      .from("password_reset_requests")
+      .update({ recovery_token_hash: tokenHash })
+      .eq("id", approvedRequest.id)
+      .eq("status", "approved")
+      .gt("expires_at", now)
+      .select("id")
+      .maybeSingle();
+    if (tokenError || !updatedRequest) {
+      return { ok: false as const, message: "A reset link could not be prepared." };
+    }
+
+    const redirectTo = new URL("/reset-password", getRequestUrl().origin);
+    redirectTo.searchParams.set("recovery", recoveryToken);
+    const { error: emailError } = await serverPublishableClient().auth.resetPasswordForEmail(
+      approvedRequest.email,
+      { redirectTo: redirectTo.toString() },
+    );
+    if (emailError) {
+      await admin
+        .from("password_reset_requests")
+        .update({ recovery_token_hash: null })
+        .eq("id", approvedRequest.id)
+        .eq("recovery_token_hash", tokenHash);
+      return {
+        ok: false as const,
+        message: "The request is approved, but its email could not be sent. Please try again.",
+      };
+    }
+
+    return { ok: true as const, message: "Approved. The reset link was sent to the account email." };
   });
 
 const completePasswordResetSchema = z.object({

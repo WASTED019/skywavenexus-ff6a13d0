@@ -31,7 +31,7 @@ function ForgotPassword() {
         data: { identifier: parsed.data.identifier },
       });
       if (res.submitted) {
-        setInfo("If your account is eligible, you’ll receive a reset email. Otherwise, the office will review your request.");
+        setInfo("If eligible, the office will review your request and email a reset link after approval.");
       }
     } catch {
       setError("Something went wrong. Please try again later.");
@@ -48,7 +48,7 @@ function ForgotPassword() {
         <h1 className="text-2xl font-bold">Forgot password</h1>
         <p className="mt-2 text-sm text-muted-foreground">
           Submit your username or email — the office will review your request and approve it.
-          Once approved, return here and submit again to receive your reset link.
+          If approved, the reset link will be sent to the email address on the account.
         </p>
 
         <form method="post" onSubmit={onSubmit} className="mt-6 space-y-4 rounded-2xl border bg-card p-6 shadow-soft">

@@ -15,3 +15,10 @@
 - [x] Secure password recovery approvals with one-time email proof and super-admin-only approval changes.
 - [x] Block inactive accounts from signing in, protect unpublished projects, and reject caller-supplied assistant instruction roles.
 - [x] Add an approved 20-message hourly cap to public chat before AI usage.
+
+## Selected security findings
+- [ ] Resolve anonymous paid-chat access (waiting for approval to require sign-in).
+- [x] Prevent visitor-supplied assistant replies from reaching the model.
+- [x] Restrict reset-email sending and prevent self-approval.
+- [ ] Prevent unverified account identifiers from entering the reset approval queue (waiting for workflow decision).
+- [x] Prevent administrators from reactivating their own accounts through profile edits.
