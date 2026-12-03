@@ -22,3 +22,6 @@
 - [x] Restrict reset-email sending and prevent self-approval.
 - [ ] Prevent unverified account identifiers from entering the reset approval queue (waiting for workflow decision).
 - [x] Prevent administrators from reactivating their own accounts through profile edits.
+- [ ] Add unsaved undo and saved-version restore for SkyWave service lines, Selected Work, blog posts, and website settings.
+- [ ] Create and visually verify the downloadable SkyWave company profile PDF.
+- [ ] Simplify the public header while keeping all existing destinations reachable.
