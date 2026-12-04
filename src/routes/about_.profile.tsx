@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { useLiveServiceLines } from "@/lib/cms";
 import { publicServiceLineViews } from "@/lib/service-lines";
 import { company } from "@/lib/company-profile";
-import { Printer, ArrowLeft } from "lucide-react";
+import { Printer, ArrowLeft, Download } from "lucide-react";
 
 const desc = "Printable company profile for SKYWAVE NEXUS Integrated Solutions: mission, service lines, delivery model and contacts.";
 
@@ -27,8 +27,9 @@ function ProfilePage() {
   const divisions = publicServiceLineViews(useLiveServiceLines());
   return (
     <main className="mx-auto max-w-3xl bg-background px-6 py-8 text-foreground print:p-0">
-      <div className="mb-6 flex flex-wrap gap-3 print:hidden">
+        <div className="mb-6 flex flex-wrap gap-3 print:hidden">
         <Button asChild variant="outline"><Link to="/about"><ArrowLeft className="size-4" /> Back</Link></Button>
+          <Button asChild variant="outline"><a href="/downloads/SkyWave_Nexus_Company_Profile.pdf" download="SkyWave_Nexus_Company_Profile.pdf"><Download className="size-4" /> Download PDF</a></Button>
         <Button onClick={() => window.print()}><Printer className="size-4" /> Print / Save as PDF</Button>
       </div>
       <header className="border-b-2 border-primary pb-4">

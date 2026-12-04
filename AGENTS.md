@@ -12,3 +12,4 @@
 - Keep security-sensitive request parsing in pure shared helpers so server handlers and focused tests enforce the same input rules.
 - Enforce anonymous chat quotas with a database-backed one-hour counter keyed by an HMAC of the trusted edge IP; this works across server instances without storing raw addresses.
 - Send password-reset emails only through a super-admin-authenticated action after approval; public requests only enter the pending review queue.
+- Keep admin saved-content history in a private, database-triggered snapshot table; restore through existing CMS write functions so their role checks remain authoritative.

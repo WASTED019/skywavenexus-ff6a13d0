@@ -38,7 +38,7 @@ function AboutPage() {
             <h1 className="mt-2 text-3xl font-bold sm:text-4xl">About {company.name}</h1>
             <p className="mt-3 max-w-3xl text-white/85">{company.overview}</p>
             <div className="mt-6 flex flex-wrap gap-3">
-              <Button asChild variant="secondary"><Link to="/about/profile"><Download className="size-4" /> Download Company Profile</Link></Button>
+              <Button asChild variant="secondary"><a href="/downloads/SkyWave_Nexus_Company_Profile.pdf" download="SkyWave_Nexus_Company_Profile.pdf"><Download className="size-4" /> Download Company Profile</a></Button>
               <Button asChild variant="outline" className="bg-transparent text-white"><Link to="/request">Request a service</Link></Button>
               <Button asChild variant="outline" className="bg-transparent text-white"><Link to="/projects">Projects</Link></Button>
             </div>
@@ -111,7 +111,7 @@ function AboutPage() {
               <Button asChild><a href={whatsappLink()} target="_blank" rel="noopener noreferrer"><MessageCircle className="size-4" /> WhatsApp</a></Button>
               <Button asChild variant="outline"><a href={`tel:${company.phone}`}><Phone className="size-4" /> {company.phone}</a></Button>
               <Button asChild variant="outline"><a href={`mailto:${company.email}`}><Mail className="size-4" /> {company.email}</a></Button>
-              <Button asChild variant="outline"><Link to="/about/profile"><Download className="size-4" /> Company Profile</Link></Button>
+              <Button asChild variant="outline"><a href="/downloads/SkyWave_Nexus_Company_Profile.pdf" download="SkyWave_Nexus_Company_Profile.pdf"><Download className="size-4" /> Company Profile</a></Button>
             </div>
           </div>
         </section>

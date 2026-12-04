@@ -12,6 +12,7 @@ import { SocialAccountsEditor } from "@/components/SocialAccountsEditor";
 import { readSocialSettings, writeSocialSettings, type SocialAccount } from "@/lib/social-accounts";
 import { Button } from "@/components/ui/button";
 import { approvePasswordResetAndSendEmailFn } from "@/lib/account.functions";
+import { History, Undo2 } from "lucide-react";
 
 const STATUSES = ["New","Reviewed","Contacted","Quotation Sent","Quote Accepted","In Progress","Completed","Rejected / Not suitable"] as const;
 const PRIORITIES = ["Low","Medium","High","Urgent"] as const;
@@ -321,6 +322,79 @@ function Field({ label, full, children }: { label: string; full?: boolean; child
   );
 }
 
+type CmsContentType = "service_line" | "portfolio_item" | "blog_post" | "site_settings";
+type CmsVersion = { id: string; content_key: string; payload: Record<string, unknown>; action: string; created_at: string };
+
+function SavedVersionHistory({ contentType, contentKey, onRestore }: {
+  contentType: CmsContentType;
+  contentKey: string;
+  onRestore: (payload: Record<string, unknown>) => void;
+}) {
+  const [versions, setVersions] = useState<CmsVersion[] | null>(null);
+  const [open, setOpen] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  const toggle = async () => {
+    if (open) { setOpen(false); return; }
+    setOpen(true);
+    if (versions !== null) return;
+    setLoading(true);
+    const { data, error: queryError } = await supabase
+      .from("cms_content_versions")
+      .select("id, content_key, payload, action, created_at")
+      .eq("content_type", contentType)
+      .eq("content_key", contentKey)
+      .order("created_at", { ascending: false })
+      .limit(12);
+    setLoading(false);
+    if (queryError) {
+      setError("Saved versions could not be loaded.");
+      setVersions([]);
+      return;
+    }
+    setVersions(((data ?? []) as unknown as CmsVersion[]));
+  };
+
+  const actionLabels: Record<string, string> = {
+    existing: "Starting restore point",
+    created: "Saved when created",
+    before_update: "Before an edit",
+    before_delete: "Before deletion",
+  };
+
+  return (
+    <div className="min-w-0">
+      <Button type="button" variant="outline" size="sm" onClick={toggle} aria-expanded={open}>
+        <History className="size-4" /> Saved versions
+      </Button>
+      {open && (
+        <div className="mt-3 border-t pt-3">
+          {loading && <p className="text-xs text-muted-foreground">Loading versions…</p>}
+          {error && <p className="text-xs text-destructive">{error}</p>}
+          {versions?.length === 0 && !loading && !error && <p className="text-xs text-muted-foreground">No saved versions yet.</p>}
+          {versions && versions.length > 0 && (
+            <ul className="divide-y">
+              {versions.map((version) => {
+                const title = String(version.payload["title"] ?? version.payload["slug"] ?? version.payload["id"] ?? contentKey);
+                return (
+                  <li key={version.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                    <span className="min-w-0 text-xs">
+                      <strong className="block truncate">{title}</strong>
+                      <span className="text-muted-foreground">{new Date(version.created_at).toLocaleString()} · {actionLabels[version.action] ?? "Saved version"}</span>
+                    </span>
+                    <Button type="button" variant="outline" size="sm" onClick={() => onRestore(version.payload)}>Load into form</Button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /* ===================== HOMEPAGE ===================== */
 type Slide = { id: string; image_url: string|null; title: string|null; subtitle: string|null; button_text: string|null; button_link: string|null; display_order: number; is_active: boolean };
 type HC = { id: string; hero_title: string|null; hero_subtitle: string|null; hero_body: string|null; button_text: string|null; button_link: string|null; sections?: Record<string, any> | null };
@@ -536,7 +610,7 @@ function MediaPickerModal({ onClose, onPick }: { onClose: () => void; onPick: (u
 }
 
 /* ===================== SERVICE LINES ===================== */
-type SL = { slug: string; title: string; short_desc: string|null; full_desc: string|null; services: Array<{ name: string; explanation?: string }>; button_link: string|null; image_url: string|null; display_order: number; is_active?: boolean; icon?: string|null };
+type SL = { slug: string; title: string; short_desc: string|null; full_desc: string|null; services: Array<{ name: string; explanation?: string }>; button_link: string|null; image_url: string|null; display_order: number; is_active?: boolean; icon?: string|null; updated_at?: string };
 function ServiceLinesPanel() {
   const [list, setList] = useState<SL[]>([]);
   const [msg, setMsg] = useState("");
@@ -546,14 +620,15 @@ function ServiceLinesPanel() {
     setList(((data ?? []) as unknown) as SL[]);
   };
   useEffect(() => { reload(); }, []);
-  const save = async (sl: SL, originalSlug?: string) => {
+  const save = async (sl: SL, originalSlug?: string): Promise<boolean> => {
     if (originalSlug && originalSlug !== sl.slug) {
       const { error: rErr } = await supabase.rpc("rename_service_line", { _old_slug: originalSlug, _new_slug: sl.slug } as any);
-      if (rErr) { setMsg(rErr.message); return; }
+      if (rErr) { setMsg(rErr.message); return false; }
     }
     const { error } = await supabase.rpc("upsert_service_line", { _payload: sl as any });
     setMsg(error ? error.message : "Saved — live on the site now.");
-    if (!error) { setAdding(false); reload(); }
+    if (!error) { setAdding(false); await reload(); return true; }
+    return false;
   };
   const remove = async (slug: string) => {
     if (!confirm(`Delete service line "${slug}"? This cannot be undone.`)) return;
@@ -581,16 +656,34 @@ function ServiceLinesPanel() {
         />
       )}
       {list.map((sl) => (
-        <SLEditor key={sl.slug} sl={sl} onSaveRow={(row) => save(row, sl.slug)} onDelete={() => remove(sl.slug)} />
+        <SLEditor key={`${sl.slug}-${sl.updated_at ?? ""}`} sl={sl} onSaveRow={(row) => save(row, sl.slug)} onDelete={() => remove(sl.slug)} />
       ))}
     </div>
   );
 }
 
-function SLEditor({ sl: initial, onSaveRow, onDelete, onCancel, isNew }: { sl: SL; onSaveRow: (s: SL) => void; onDelete?: () => void; onCancel?: () => void; isNew?: boolean }) {
+function SLEditor({ sl: initial, onSaveRow, onDelete, onCancel, isNew }: { sl: SL; onSaveRow: (s: SL) => Promise<boolean>; onDelete?: () => void; onCancel?: () => void; isNew?: boolean }) {
   const [sl, setSl] = useState<SL>(initial);
+  const [saved, setSaved] = useState<SL>(initial);
   const onChange = (next: SL) => setSl(next);
   const [servicesText, setServicesText] = useState((initial.services || []).map(s => s.name).join("\n"));
+  const [savedServicesText, setSavedServicesText] = useState((initial.services || []).map(s => s.name).join("\n"));
+  const [notice, setNotice] = useState("");
+  const dirty = JSON.stringify([sl, servicesText]) !== JSON.stringify([saved, savedServicesText]);
+  const undoChanges = () => { setSl(saved); setServicesText(savedServicesText); setNotice(""); };
+  const restoreVersion = (payload: Record<string, unknown>) => {
+    const restored = payload as unknown as SL;
+    setSl(restored);
+    setServicesText((restored.services ?? []).map((service) => service.name).join("\n"));
+    setNotice("Saved version loaded. Click Save to apply it.");
+  };
+  const save = async () => {
+    if (await onSaveRow(sl)) {
+      setSaved(sl);
+      setSavedServicesText(servicesText);
+      setNotice("");
+    }
+  };
   return (
     <section className="rounded-2xl border bg-card p-6 shadow-soft">
       <div className="flex items-start justify-between gap-3">
@@ -624,9 +717,18 @@ function SLEditor({ sl: initial, onSaveRow, onDelete, onCancel, isNew }: { sl: S
         </Field>
       </div>
       <div className="mt-3 flex gap-2">
-        <button onClick={() => onSaveRow(sl)} disabled={!sl.slug || !sl.title} className="rounded-md bg-brand-blue px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{isNew ? "Create" : "Save"}</button>
+        <button onClick={save} disabled={!sl.slug || !sl.title} className="rounded-md bg-brand-blue px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">{isNew ? "Create" : "Save"}</button>
         {onCancel && <button onClick={onCancel} className="rounded-md border px-4 py-2 text-sm font-semibold">Cancel</button>}
       </div>
+      {!isNew && (
+        <div className="mt-4 border-t pt-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="button" variant="outline" size="sm" onClick={undoChanges} disabled={!dirty}><Undo2 className="size-4" /> Undo unsaved</Button>
+            <SavedVersionHistory contentType="service_line" contentKey={initial.slug} onRestore={restoreVersion} />
+          </div>
+          {notice && <p className="mt-2 text-xs text-muted-foreground">{notice}</p>}
+        </div>
+      )}
     </section>
   );
 }
@@ -726,18 +828,38 @@ function CopyUrlButton({ url }: { url: string }) {
 type Settings = { id: string; phone: string|null; whatsapp: string|null; email: string|null; location: string|null; logo_url: string|null; footer_text: string|null; social_links: Record<string,string>; footer_links: Array<{label:string;href:string}> };
 function SettingsPanel() {
   const [s, setS] = useState<Settings | null>(null);
+  const [saved, setSaved] = useState<Settings | null>(null);
   const [msg, setMsg] = useState("");
   const [socialAccounts, setSocialAccounts] = useState<SocialAccount[]>([]);
+  const [savedSocialAccounts, setSavedSocialAccounts] = useState<SocialAccount[]>([]);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => { (async () => {
     const { data } = await supabase.from("site_settings").select("*").eq("id","global").maybeSingle();
     const d = (data ?? null) as unknown as Settings | null;
     setS(d);
-    if (d) setSocialAccounts(readSocialSettings(d.social_links ?? {}));
+    setSaved(d);
+    if (d) {
+      const accounts = readSocialSettings(d.social_links ?? {});
+      setSocialAccounts(accounts);
+      setSavedSocialAccounts(accounts);
+    }
   })(); }, []);
 
   if (!s) return <p className="text-sm text-muted-foreground">Loading…</p>;
+  const dirty = !!saved && JSON.stringify({ ...s, socialAccounts }) !== JSON.stringify({ ...saved, socialAccounts: savedSocialAccounts });
+  const undoChanges = () => {
+    if (!saved) return;
+    setS(saved);
+    setSocialAccounts(savedSocialAccounts);
+    setMsg("");
+  };
+  const restoreVersion = (payload: Record<string, unknown>) => {
+    const restored = payload as unknown as Settings;
+    setS(restored);
+    setSocialAccounts(readSocialSettings(restored.social_links ?? {}));
+    setMsg("Saved version loaded. Click Save to apply it.");
+  };
 
   const save = async () => {
     setSaving(true); setMsg("");
@@ -745,7 +867,12 @@ function SettingsPanel() {
       const social = writeSocialSettings(s.social_links ?? {}, socialAccounts);
       const { error } = await supabase.rpc("update_site_settings", { _payload: { ...s, social_links: social } as any });
       if (error) throw error;
-      setS({ ...s, social_links: social });
+      const updated = { ...s, social_links: social };
+      const accounts = readSocialSettings(social);
+      setS(updated);
+      setSaved(updated);
+      setSocialAccounts(accounts);
+      setSavedSocialAccounts(accounts);
       window.dispatchEvent(new Event("site-settings-updated"));
       setMsg("Saved.");
     } catch (error) { setMsg(error instanceof Error ? error.message : "Could not save settings. Check social URLs."); }
@@ -767,7 +894,11 @@ function SettingsPanel() {
       <SocialAccountsEditor accounts={socialAccounts} onChange={setSocialAccounts} />
       <div className="mt-4 flex items-center gap-3">
         <Button onClick={save} disabled={saving}>{saving ? "Saving…" : "Save"}</Button>
+        <Button type="button" variant="outline" onClick={undoChanges} disabled={!dirty || saving}><Undo2 className="size-4" /> Undo unsaved</Button>
         {msg && <span className="text-xs">{msg}</span>}
+      </div>
+      <div className="mt-4 border-t pt-3">
+        <SavedVersionHistory contentType="site_settings" contentKey="global" onRestore={restoreVersion} />
       </div>
     </section>
   );
@@ -1005,7 +1136,7 @@ function ActivityPanel() {
 }
 
 /* ===================== SHOWCASE (Selected Work) ===================== */
-type ShowcaseRow = { id: string; title: string; division_id: string; division_name: string; description: string|null; location: string|null; outcome: string|null; image_url: string|null; display_order: number; is_active: boolean };
+type ShowcaseRow = { id: string; title: string; division_id: string; division_name: string; description: string|null; location: string|null; outcome: string|null; image_url: string|null; display_order: number; is_active: boolean; updated_at?: string };
 function ShowcasePanel({ role }: { role: Role }) {
   const [list, setList] = useState<ShowcaseRow[]>([]);
   const [newKey, setNewKey] = useState(0);
@@ -1015,9 +1146,10 @@ function ShowcasePanel({ role }: { role: Role }) {
     setList((data ?? []) as ShowcaseRow[]);
   }, []);
   useEffect(() => { reload(); }, [reload]);
-  const save = async (s: Partial<ShowcaseRow>) => {
+  const save = async (s: Partial<ShowcaseRow>): Promise<boolean> => {
     const { error } = await supabase.rpc("upsert_showcase_item", { _payload: s as any });
-    setMsg(error ? error.message : "Saved."); if (!error) reload();
+    setMsg(error ? error.message : "Saved."); if (!error) { await reload(); return true; }
+    return false;
   };
   const del = async (id: string) => {
     if (!confirm("Delete this item?")) return;
@@ -1032,12 +1164,12 @@ function ShowcasePanel({ role }: { role: Role }) {
       </div>
       {msg && <p className="text-xs text-muted-foreground">{msg}</p>}
       {list.map((s) => (
-        <ShowcaseEditor key={s.id} item={s} onSave={save} onDelete={() => del(s.id)} canDelete={can(role, "delete_content")} />
+        <ShowcaseEditor key={`${s.id}-${s.updated_at ?? ""}`} item={s} onSave={save} onDelete={() => del(s.id)} canDelete={can(role, "delete_content")} />
       ))}
       <ShowcaseEditor
         key={`new-${newKey}`}
         item={{ id: "", title: "", division_id: "food-safety", division_name: "Food Safety & Compliance Solutions", description: "", location: "", outcome: "", image_url: "", display_order: list.length, is_active: true }}
-        onSave={async (s) => { await save({ ...s, id: undefined }); setNewKey((k) => k+1); }}
+        onSave={async (s) => { const ok = await save({ ...s, id: undefined }); if (ok) setNewKey((k) => k+1); return ok; }}
         canDelete={false}
         isNew
       />
@@ -1045,8 +1177,18 @@ function ShowcasePanel({ role }: { role: Role }) {
   );
 }
 
-function ShowcaseEditor({ item, onSave, onDelete, canDelete, isNew }: { item: ShowcaseRow; onSave: (s: Partial<ShowcaseRow>) => void; onDelete?: () => void; canDelete: boolean; isNew?: boolean }) {
+function ShowcaseEditor({ item, onSave, onDelete, canDelete, isNew }: { item: ShowcaseRow; onSave: (s: Partial<ShowcaseRow>) => Promise<boolean>; onDelete?: () => void; canDelete: boolean; isNew?: boolean }) {
   const [s, setS] = useState(item);
+  const [saved, setSaved] = useState(item);
+  const [notice, setNotice] = useState("");
+  const dirty = JSON.stringify(s) !== JSON.stringify(saved);
+  const restoreVersion = (payload: Record<string, unknown>) => {
+    setS(payload as unknown as ShowcaseRow);
+    setNotice("Saved version loaded. Click Save to apply it.");
+  };
+  const save = async () => {
+    if (await onSave(s)) { setSaved(s); setNotice(""); }
+  };
   return (
     <section className="rounded-2xl border bg-card p-6 shadow-soft">
       <h3 className="text-lg font-bold">{isNew ? "Add new item" : s.title}</h3>
@@ -1068,15 +1210,24 @@ function ShowcaseEditor({ item, onSave, onDelete, canDelete, isNew }: { item: Sh
       </div>
       <div className="mt-3 flex items-center gap-3">
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={s.is_active} onChange={(e) => setS({ ...s, is_active: e.target.checked })} /> Active (shown on site)</label>
-        <button onClick={() => onSave(s)} className="rounded-md bg-brand-blue px-4 py-2 text-sm font-semibold text-white">{isNew ? "Add item" : "Save"}</button>
+        <button onClick={save} className="rounded-md bg-brand-blue px-4 py-2 text-sm font-semibold text-white">{isNew ? "Add item" : "Save"}</button>
         {canDelete && onDelete && <button onClick={onDelete} className="rounded-md border border-destructive px-3 py-1 text-xs text-destructive">Delete</button>}
       </div>
+      {!isNew && (
+        <div className="mt-4 border-t pt-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="button" variant="outline" size="sm" onClick={() => { setS(saved); setNotice(""); }} disabled={!dirty}><Undo2 className="size-4" /> Undo unsaved</Button>
+            <SavedVersionHistory contentType="portfolio_item" contentKey={item.id} onRestore={restoreVersion} />
+          </div>
+          {notice && <p className="mt-2 text-xs text-muted-foreground">{notice}</p>}
+        </div>
+      )}
     </section>
   );
 }
 
 /* ===================== BLOG ===================== */
-type BlogRow = { id: string; slug: string; title: string; category: string|null; summary: string|null; body: string|null; image_url: string|null; published_at: string; is_published: boolean; display_order: number };
+type BlogRow = { id: string; slug: string; title: string; category: string|null; summary: string|null; body: string|null; image_url: string|null; published_at: string; is_published: boolean; display_order: number; updated_at?: string };
 function BlogPanel({ role }: { role: Role }) {
   const [list, setList] = useState<BlogRow[]>([]);
   const [newKey, setNewKey] = useState(0);
@@ -1086,9 +1237,10 @@ function BlogPanel({ role }: { role: Role }) {
     setList((data ?? []) as BlogRow[]);
   }, []);
   useEffect(() => { reload(); }, [reload]);
-  const save = async (p: Partial<BlogRow>) => {
+  const save = async (p: Partial<BlogRow>): Promise<boolean> => {
     const { error } = await supabase.rpc("upsert_blog_post", { _payload: p as any });
-    setMsg(error ? error.message : "Saved."); if (!error) reload();
+    setMsg(error ? error.message : "Saved."); if (!error) { await reload(); return true; }
+    return false;
   };
   const del = async (id: string) => {
     if (!confirm("Delete this post?")) return;
@@ -1103,12 +1255,12 @@ function BlogPanel({ role }: { role: Role }) {
       </div>
       {msg && <p className="text-xs text-muted-foreground">{msg}</p>}
       {list.map((p) => (
-        <BlogEditor key={p.id} post={p} onSave={save} onDelete={() => del(p.id)} canDelete={can(role, "delete_content")} />
+        <BlogEditor key={`${p.id}-${p.updated_at ?? ""}`} post={p} onSave={save} onDelete={() => del(p.id)} canDelete={can(role, "delete_content")} />
       ))}
       <BlogEditor
         key={`new-${newKey}`}
         post={{ id: "", slug: "", title: "", category: "", summary: "", body: "", image_url: "", published_at: new Date().toISOString().slice(0,10), is_published: true, display_order: 0 }}
-        onSave={async (p) => { await save({ ...p, id: undefined }); setNewKey((k) => k+1); }}
+        onSave={async (p) => { const ok = await save({ ...p, id: undefined }); if (ok) setNewKey((k) => k+1); return ok; }}
         canDelete={false}
         isNew
       />
@@ -1116,8 +1268,18 @@ function BlogPanel({ role }: { role: Role }) {
   );
 }
 
-function BlogEditor({ post, onSave, onDelete, canDelete, isNew }: { post: BlogRow; onSave: (p: Partial<BlogRow>) => void; onDelete?: () => void; canDelete: boolean; isNew?: boolean }) {
+function BlogEditor({ post, onSave, onDelete, canDelete, isNew }: { post: BlogRow; onSave: (p: Partial<BlogRow>) => Promise<boolean>; onDelete?: () => void; canDelete: boolean; isNew?: boolean }) {
   const [p, setP] = useState(post);
+  const [saved, setSaved] = useState(post);
+  const [notice, setNotice] = useState("");
+  const dirty = JSON.stringify(p) !== JSON.stringify(saved);
+  const restoreVersion = (payload: Record<string, unknown>) => {
+    setP(payload as unknown as BlogRow);
+    setNotice("Saved version loaded. Click Save to apply it.");
+  };
+  const save = async () => {
+    if (await onSave(p)) { setSaved(p); setNotice(""); }
+  };
   return (
     <section className="rounded-2xl border bg-card p-6 shadow-soft">
       <h3 className="text-lg font-bold">{isNew ? "Add new post" : p.title}</h3>
@@ -1132,9 +1294,18 @@ function BlogEditor({ post, onSave, onDelete, canDelete, isNew }: { post: BlogRo
       </div>
       <div className="mt-3 flex items-center gap-3">
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={p.is_published} onChange={(e) => setP({ ...p, is_published: e.target.checked })} /> Published</label>
-        <button onClick={() => onSave(p)} className="rounded-md bg-brand-blue px-4 py-2 text-sm font-semibold text-white">{isNew ? "Add post" : "Save"}</button>
+        <button onClick={save} className="rounded-md bg-brand-blue px-4 py-2 text-sm font-semibold text-white">{isNew ? "Add post" : "Save"}</button>
         {canDelete && onDelete && <button onClick={onDelete} className="rounded-md border border-destructive px-3 py-1 text-xs text-destructive">Delete</button>}
       </div>
+      {!isNew && (
+        <div className="mt-4 border-t pt-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="button" variant="outline" size="sm" onClick={() => { setP(saved); setNotice(""); }} disabled={!dirty}><Undo2 className="size-4" /> Undo unsaved</Button>
+            <SavedVersionHistory contentType="blog_post" contentKey={post.id} onRestore={restoreVersion} />
+          </div>
+          {notice && <p className="mt-2 text-xs text-muted-foreground">{notice}</p>}
+        </div>
+      )}
     </section>
   );
 }

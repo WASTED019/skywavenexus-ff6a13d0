@@ -180,6 +180,37 @@ export type Database = {
         }
         Relationships: []
       }
+      cms_content_versions: {
+        Row: {
+          action: string
+          content_key: string
+          content_type: string
+          created_at: string
+          created_by: string | null
+          id: string
+          payload: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          content_key: string
+          content_type: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          payload: NonNullable<Json>
+        }
+        Update: {
+          action?: string
+          content_key?: string
+          content_type?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          payload?: NonNullable<Json>
+        }
+        Relationships: []
+      }
       crm_activities: {
         Row: {
           activity_type: string

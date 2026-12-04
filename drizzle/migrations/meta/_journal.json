@@ -113,6 +113,13 @@
       "when": 1796339502818,
       "tag": "0015_protect_reset_approval_and_profile_status",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796345283708,
+      "tag": "0016_cms_content_version_history",
+      "breakpoints": true
     }
   ]
 }
