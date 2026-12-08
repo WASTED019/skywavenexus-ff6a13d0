@@ -6,7 +6,16 @@ import { supabase } from "@/integrations/supabase/client";
 import { z } from "zod";
 
 export const Route = createFileRoute("/sign-up")({
-  head: () => ({ meta: [{ title: "Sign Up — SKYWAVE NEXUS" }] }),
+  head: () => ({
+    meta: [
+      { title: "Create an Account — SKYWAVE NEXUS" },
+      { name: "description", content: "Create an account to submit and track SKYWAVE NEXUS service requests." },
+      { property: "og:title", content: "Create an Account — SKYWAVE NEXUS" },
+      { property: "og:description", content: "Create an account to submit and track SKYWAVE NEXUS service requests." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: SignUp,
 });
 

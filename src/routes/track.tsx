@@ -12,7 +12,9 @@ export const Route = createFileRoute("/track")({
       { name: "description", content: "Look up the status of a SKYWAVE NEXUS service request using your reference number and contact." },
       { property: "og:title", content: "Track a Request — SKYWAVE NEXUS" },
       { property: "og:description", content: "Look up the status of a SKYWAVE NEXUS service request using your reference number and contact." },
+      { property: "og:type", content: "website" },
       { property: "og:url", content: "https://skywavenexus.lovable.app/track" },
+      { name: "twitter:card", content: "summary" },
     ],
     links: [
       { rel: "canonical", href: "https://skywavenexus.lovable.app/track" },

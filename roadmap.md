@@ -17,10 +17,10 @@
 - [x] Add an approved 20-message hourly cap to public chat before AI usage.
 
 ## Selected security findings
-- [ ] Resolve anonymous paid-chat access (waiting for approval to require sign-in).
+- [x] Require sign-in for assistant chat before paid model access.
 - [x] Prevent visitor-supplied assistant replies from reaching the model.
 - [x] Restrict reset-email sending and prevent self-approval.
-- [ ] Prevent unverified account identifiers from entering the reset approval queue (waiting for workflow decision).
+- [x] Require confirmed account email before a reset request enters the approval queue.
 - [x] Prevent administrators from reactivating their own accounts through profile edits.
 - [x] Add unsaved undo and saved-version restore for SkyWave service lines, Selected Work, blog posts, and website settings.
 - [x] Create and visually verify the downloadable SkyWave company profile PDF.

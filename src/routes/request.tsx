@@ -23,7 +23,9 @@ export const Route = createFileRoute("/request")({
       { name: "description", content: "Tell us what you need. SKYWAVE NEXUS will follow up with a quotation by phone, WhatsApp or email." },
       { property: "og:title", content: "Request a Service — SKYWAVE NEXUS" },
       { property: "og:description", content: "Tell us what you need. SKYWAVE NEXUS will follow up with a quotation." },
+      { property: "og:type", content: "website" },
       { property: "og:url", content: "https://skywavenexus.lovable.app/request" },
+      { name: "twitter:card", content: "summary" },
     ],
     links: [
       { rel: "canonical", href: "https://skywavenexus.lovable.app/request" },

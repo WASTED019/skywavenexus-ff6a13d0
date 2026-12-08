@@ -31,7 +31,17 @@ type Profile = {
 };
 
 export const Route = createFileRoute("/dashboard")({
-  head: () => ({ meta: [{ title: "Dashboard — SKYWAVE NEXUS" }] }),
+  head: () => ({
+    meta: [
+      { title: "Customer Dashboard — SKYWAVE NEXUS" },
+      { name: "description", content: "View your SKYWAVE NEXUS account, service requests and quotations." },
+      { property: "og:title", content: "Customer Dashboard — SKYWAVE NEXUS" },
+      { property: "og:description", content: "View your SKYWAVE NEXUS account, service requests and quotations." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+      { name: "robots", content: "noindex, nofollow" },
+    ],
+  }),
   component: CustomerDashboard,
 });
 

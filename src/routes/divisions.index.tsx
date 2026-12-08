@@ -12,7 +12,9 @@ export const Route = createFileRoute("/divisions/")({
       { name: "description", content: "Food Industry & Value Addition, ICT & Connectivity, and Digital Systems & Innovation services from SKYWAVE NEXUS Integrated Solutions." },
       { property: "og:title", content: "Our Service Lines — SKYWAVE NEXUS" },
       { property: "og:description", content: "Food Industry & Value Addition, ICT & Connectivity, and Digital Systems & Innovation services from SKYWAVE NEXUS." },
+      { property: "og:type", content: "website" },
       { property: "og:url", content: "https://skywavenexus.lovable.app/divisions" },
+      { name: "twitter:card", content: "summary" },
     ],
     links: [
       { rel: "canonical", href: "https://skywavenexus.lovable.app/divisions" },

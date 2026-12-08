@@ -31,6 +31,24 @@ export function accountCanSignIn(
   return profile?.is_active === true && profile.delete_requested === false;
 }
 
+export function canSubmitPasswordResetRequest(
+  user: {
+    id: string;
+    email?: string | null;
+    email_confirmed_at?: string | null;
+  } | null,
+  expectedUserId: string,
+  profile: { is_active: boolean; delete_requested: boolean } | null,
+): boolean {
+  return Boolean(
+    user &&
+    user.id === expectedUserId &&
+    user.email?.trim() &&
+    user.email_confirmed_at &&
+    accountCanSignIn(profile),
+  );
+}
+
 export function parseChatMessages(input: unknown): SafeChatMessage[] | null {
   const parsed = chatRequestSchema.safeParse(input);
   if (!parsed.success || parsed.data.messages.at(-1)?.role !== "user") return null;

@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { convertToModelMessages, streamText, stepCountIs, tool, type UIMessage } from "ai";
+import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
 import { createLovableAiGatewayProvider, getLovableAiGatewayRunId } from "@/lib/ai-gateway.server";
@@ -13,6 +14,36 @@ export const Route = createFileRoute("/api/chat")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+        const authorization = request.headers.get("authorization");
+        if (!authorization?.startsWith("Bearer ")) {
+          return new Response("Sign in to use chat.", {
+            status: 401,
+            headers: { "Cache-Control": "no-store" },
+          });
+        }
+
+        const token = authorization.slice("Bearer ".length).trim();
+        const supabaseUrl = process.env["SUPABASE_URL"];
+        const publishableKey = process.env["SUPABASE_PUBLISHABLE_KEY"];
+        if (!token || !supabaseUrl || !publishableKey) {
+          return new Response("Sign in to use chat.", {
+            status: token ? 503 : 401,
+            headers: { "Cache-Control": "no-store" },
+          });
+        }
+
+        const authClient = createClient(supabaseUrl, publishableKey, {
+          global: { headers: { Authorization: `Bearer ${token}` } },
+          auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
+        });
+        const { data: authData, error: authError } = await authClient.auth.getClaims(token);
+        if (authError || !authData?.claims?.sub) {
+          return new Response("Sign in to use chat.", {
+            status: 401,
+            headers: { "Cache-Control": "no-store" },
+          });
+        }
+
         const declaredSize = Number(request.headers.get("content-length") ?? "0");
         if (Number.isFinite(declaredSize) && declaredSize > 24_000) {
           return new Response("Message too large.", { status: 413 });

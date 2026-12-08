@@ -8,7 +8,16 @@ import { z } from "zod";
 
 
 export const Route = createFileRoute("/sign-in")({
-  head: () => ({ meta: [{ title: "Sign In — SKYWAVE NEXUS" }] }),
+  head: () => ({
+    meta: [
+      { title: "Sign In — SKYWAVE NEXUS" },
+      { name: "description", content: "Sign in to access your SKYWAVE NEXUS account and service requests." },
+      { property: "og:title", content: "Sign In — SKYWAVE NEXUS" },
+      { property: "og:description", content: "Sign in to access your SKYWAVE NEXUS account and service requests." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: SignIn,
 });
 

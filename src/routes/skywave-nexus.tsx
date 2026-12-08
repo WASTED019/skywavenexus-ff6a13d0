@@ -10,7 +10,9 @@ export const Route = createFileRoute("/skywave-nexus")({
       { name: "description", content: "A showcase of selected work and outcomes by SKYWAVE NEXUS Integrated Solutions across food safety, value addition and connectivity." },
       { property: "og:title", content: "Selected Work & Outcomes — SKYWAVE NEXUS" },
       { property: "og:description", content: "A showcase of selected work and outcomes by SKYWAVE NEXUS across food safety, value addition and connectivity." },
+      { property: "og:type", content: "website" },
       { property: "og:url", content: "https://skywavenexus.lovable.app/skywave-nexus" },
+      { name: "twitter:card", content: "summary" },
     ],
     links: [
       { rel: "canonical", href: "https://skywavenexus.lovable.app/skywave-nexus" },

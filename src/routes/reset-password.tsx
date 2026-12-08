@@ -9,7 +9,17 @@ import { isRecoveryToken } from "@/lib/security-inputs";
 import { z } from "zod";
 
 export const Route = createFileRoute("/reset-password")({
-  head: () => ({ meta: [{ title: "Reset Password — SKYWAVE NEXUS" }] }),
+  head: () => ({
+    meta: [
+      { title: "Set a New Password — SKYWAVE NEXUS" },
+      { name: "description", content: "Set a new SKYWAVE NEXUS account password using the current approved reset link." },
+      { property: "og:title", content: "Set a New Password — SKYWAVE NEXUS" },
+      { property: "og:description", content: "Set a new SKYWAVE NEXUS account password using the current approved reset link." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+      { name: "robots", content: "noindex, nofollow" },
+    ],
+  }),
   component: ResetPassword,
 });
 

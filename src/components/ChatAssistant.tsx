@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
 import { X, Send, Phone, Linkedin, Twitter, Facebook, Instagram, Youtube, Globe, MessageCircle } from "lucide-react";
@@ -7,6 +8,7 @@ import { ASSISTANT_GREETING } from "@/lib/assistant-knowledge";
 import { whatsappLink } from "@/lib/whatsapp";
 import { useSiteSettings } from "@/lib/cms";
 import { readSocialSettings, safeSocialUrl } from "@/lib/social-accounts";
+import { supabase } from "@/integrations/supabase/client";
 
 const SOCIAL_META: Record<string, { label: string; icon: typeof Linkedin }> = {
   linkedin: { label: "LinkedIn", icon: Linkedin },
@@ -52,6 +54,8 @@ export function RobotAvatar({ className = "size-8" }: { className?: string }) {
 export function ChatAssistant() {
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
+  const [hasSession, setHasSession] = useState(false);
+  const [authLoading, setAuthLoading] = useState(true);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const settings = useSiteSettings();
@@ -60,11 +64,45 @@ export function ChatAssistant() {
     .map((account) => [account.platform, safeSocialUrl(account.url)])
     .slice(0, 5);
 
-  const { messages, sendMessage, status, error } = useChat({
-    transport: new DefaultChatTransport({ api: "/api/chat" }),
-  });
+  const transport = useMemo(
+    () => new DefaultChatTransport({
+      api: "/api/chat",
+      fetch: async (input, init) => {
+        const { data: { session } } = await supabase.auth.getSession();
+        const headers = new Headers(init?.headers);
+        if (session?.access_token) {
+          headers.set("Authorization", `Bearer ${session.access_token}`);
+        } else {
+          headers.delete("Authorization");
+        }
+        return globalThis.fetch(input, { ...init, headers });
+      },
+    }),
+    [],
+  );
+  const { messages, sendMessage, status, error } = useChat({ transport });
 
   const busy = status === "submitted" || status === "streaming";
+
+  useEffect(() => {
+    let active = true;
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!active) return;
+      setHasSession(Boolean(session));
+      setAuthLoading(false);
+    });
+
+    void supabase.auth.getSession().then(({ data: { session } }) => {
+      if (!active) return;
+      setHasSession(Boolean(session));
+      setAuthLoading(false);
+    });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, []);
 
   const handleOpen = () => {
     setOpen(true);
@@ -143,7 +181,7 @@ export function ChatAssistant() {
             {busy && <p className="animate-pulse text-sm text-muted-foreground">Typing…</p>}
             {error && (
               <p className="text-sm text-destructive">
-                Sorry, the assistant is unavailable right now. Please call or WhatsApp 0753366995.
+                Your sign-in may have expired. <Link to="/sign-in" className="font-semibold underline">Sign in again</Link>, or call or WhatsApp 0753366995.
               </p>
             )}
           </div>
@@ -178,30 +216,38 @@ export function ChatAssistant() {
                 );
               })}
             </div>
-            <div className="flex items-end gap-2">
-              <textarea
-                ref={inputRef}
-                rows={1}
-                value={input}
-                onChange={(e) => setInput(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey) {
-                    e.preventDefault();
-                    submit();
-                  }
-                }}
-                placeholder="Type your message…"
-                className="max-h-28 flex-1 resize-none rounded-xl border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brand-blue/40"
-              />
-              <button
-                onClick={submit}
-                disabled={busy || !input.trim()}
-                aria-label="Send message"
-                className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand-blue text-white disabled:opacity-50"
-              >
-                <Send className="size-4" />
-              </button>
-            </div>
+            {authLoading ? (
+              <p className="py-2 text-sm text-muted-foreground">Checking sign-in…</p>
+            ) : hasSession ? (
+              <div className="flex items-end gap-2">
+                <textarea
+                  ref={inputRef}
+                  rows={1}
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey) {
+                      e.preventDefault();
+                      submit();
+                    }
+                  }}
+                  placeholder="Type your message…"
+                  className="max-h-28 flex-1 resize-none rounded-xl border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-brand-blue/40"
+                />
+                <button
+                  onClick={submit}
+                  disabled={busy || !input.trim()}
+                  aria-label="Send message"
+                  className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-brand-blue text-white disabled:opacity-50"
+                >
+                  <Send className="size-4" />
+                </button>
+              </div>
+            ) : (
+              <p className="py-2 text-sm text-muted-foreground">
+                Sign in to send a message. <Link to="/sign-in" className="font-semibold text-brand-blue hover:underline">Sign In</Link>
+              </p>
+            )}
           </div>
         </div>
       )}

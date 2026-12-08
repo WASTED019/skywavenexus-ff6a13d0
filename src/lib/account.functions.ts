@@ -3,7 +3,11 @@ import { getRequestUrl } from "@tanstack/react-start/server";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { accountCanSignIn, recoveryTokenSchema } from "@/lib/security-inputs";
+import {
+  accountCanSignIn,
+  canSubmitPasswordResetRequest,
+  recoveryTokenSchema,
+} from "@/lib/security-inputs";
 
 /**
  * Server-side sign-in and password-reset helpers.
@@ -98,19 +102,65 @@ async function hashRecoveryToken(token: string): Promise<string> {
 export const requestPasswordResetFn = createServerFn({ method: "POST" })
   .validator((data: unknown) => identifierSchema.parse(data))
   .handler(async ({ data }) => {
-    const admin = await adminClient();
+    try {
+      const admin = await adminClient();
+      const { data: email, error: lookupError } = await admin.rpc("resolve_login_email", {
+        identifier: data.identifier,
+      });
 
-    const { data: approved } = await admin.rpc("customer_can_reset", {
-      _identifier: data.identifier,
-    });
-
-    if (approved) {
-      return { submitted: true as const };
+      if (!lookupError && email) {
+        const redirectTo = new URL("/forgot-password?verify-reset=1", getRequestUrl().origin);
+        const { error } = await serverPublishableClient().auth.signInWithOtp({
+          email,
+          options: {
+            shouldCreateUser: false,
+            emailRedirectTo: redirectTo.toString(),
+          },
+        });
+        if (error) console.error("[password-reset] verification email could not be sent");
+      }
+    } catch {
+      console.error("[password-reset] verification request failed");
     }
 
-    // Queue a request for Super Admin approval. Throttled inside the RPC.
-    await admin.rpc("request_password_reset", { _identifier: data.identifier });
+    // Keep the response generic; an account is not queued until its owner verifies email.
     return { submitted: true as const };
+  });
+
+export const queueVerifiedPasswordResetFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((data: unknown) => z.object({}).strict().parse(data))
+  .handler(async ({ context }) => {
+    const { data: authData, error: authError } = await context.supabase.auth.getUser();
+    const user = authData.user;
+    const { data: profile, error: profileError } = await context.supabase
+      .from("profiles")
+      .select("is_active, delete_requested")
+      .eq("id", context.userId)
+      .maybeSingle();
+
+    if (
+      authError ||
+      profileError ||
+      !user?.email ||
+      !canSubmitPasswordResetRequest(user, context.userId, profile)
+    ) {
+      return { ok: false as const };
+    }
+
+    const admin = await adminClient();
+    const { data: alreadyApproved, error: approvalError } = await admin.rpc("customer_can_reset", {
+      _identifier: user.email,
+    });
+    if (approvalError) return { ok: false as const };
+    if (alreadyApproved) return { ok: true as const, state: "approved" as const };
+
+    const { error: requestError } = await admin.rpc("request_password_reset", {
+      _identifier: user.email,
+    });
+    if (requestError) return { ok: false as const };
+
+    return { ok: true as const, state: "queued" as const };
   });
 
 const approvePasswordResetSchema = z.object({ id: z.string().uuid() });

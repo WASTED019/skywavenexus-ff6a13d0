@@ -11,7 +11,9 @@ export const Route = createFileRoute("/contact")({
       { name: "description", content: "Contact SKYWAVE NEXUS Integrated Solutions by phone, WhatsApp or email. Serving Nyeri County, Laikipia County and remote operations." },
       { property: "og:title", content: "Contact — SKYWAVE NEXUS" },
       { property: "og:description", content: "Contact SKYWAVE NEXUS Integrated Solutions by phone, WhatsApp or email. Serving Nyeri County, Laikipia County and remote operations." },
+      { property: "og:type", content: "website" },
       { property: "og:url", content: "https://skywavenexus.lovable.app/contact" },
+      { name: "twitter:card", content: "summary" },
     ],
     links: [
       { rel: "canonical", href: "https://skywavenexus.lovable.app/contact" },

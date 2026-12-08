@@ -24,7 +24,9 @@ export const Route = createFileRoute("/divisions/$divisionId")({
         { name: "description", content: desc },
         { property: "og:title", content: title },
         { property: "og:description", content: desc },
+        { property: "og:type", content: "website" },
         { property: "og:url", content: url },
+        { name: "twitter:card", content: "summary" },
       ],
       links: [{ rel: "canonical", href: url }],
       scripts: [{
