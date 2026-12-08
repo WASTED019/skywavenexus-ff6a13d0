@@ -1,10 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { ArrowDownRight, ArrowUpRight, Download, Mail, MessageCircle, Phone, Menu, X } from "lucide-react";
 import { getDavisPage } from "@/lib/davis.functions";
 import { davisImageProps } from "@/lib/davis-images";
 import { SocialAccounts } from "@/components/SocialAccounts";
 import { Button } from "@/components/ui/button";
+import { useSubmitServiceRequest } from "@/lib/requests";
 import "@/styles/davis.css";
 
 export const Route = createFileRoute("/davis/")({
@@ -13,10 +14,10 @@ export const Route = createFileRoute("/davis/")({
   loader: ({ deps }) => getDavisPage({ data: { draft: deps.preview } }),
   head: () => ({
     meta: [
-      { title: "Davis Waithaka — Cold Chain, Infrastructure & Traceability" },
-      { name: "description", content: "Davis Waithaka works across cold-chain systems, field infrastructure and traceability software in Kenya." },
+      { title: "Peter Davis Waithaka — Cold Chain, Infrastructure & Traceability" },
+      { name: "description", content: "Peter Davis Waithaka works across cold-chain systems, field infrastructure and traceability software in Kenya." },
       { property: "og:type", content: "profile" },
-      { property: "og:title", content: "Davis Waithaka — Cold Chain, Infrastructure & Traceability" },
+      { property: "og:title", content: "Peter Davis Waithaka — Cold Chain, Infrastructure & Traceability" },
       { property: "og:description", content: "Field-led cold chain, connectivity and traceability systems across the Nanyuki–Laikipia–Narumoru corridor." },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -35,6 +36,10 @@ function DavisPage() {
   const { doc, isDraft } = Route.useLoaderData();
   const [requirement, setRequirement] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
+  const [consultationRef, setConsultationRef] = useState("");
+  const [consultationError, setConsultationError] = useState("");
+  const [consultationBusy, setConsultationBusy] = useState(false);
+  const submitRequest = useSubmitServiceRequest();
   if (!doc) return <div className="dvs"><div className="dvs-wrap dvs-section"><h1>Coming soon</h1></div></div>;
 
   const gallery = doc.gallery ?? [];
@@ -46,6 +51,43 @@ function DavisPage() {
     const priority = (title: string) => title.toLowerCase().includes("ustawi") ? 0 : title.toLowerCase().includes("operationsmanagement") ? 1 : title.toLowerCase().includes("skywave") ? 2 : 3;
     return priority(a.title) - priority(b.title);
   });
+
+  const onConsultationSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const formData = new FormData(form);
+    const text = (name: string) => {
+      const value = formData.get(name);
+      return typeof value === "string" ? value : "";
+    };
+    const area = text("requirement");
+    const areaSlug = area.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80) || "general";
+    setConsultationError("");
+    setConsultationRef("");
+    setConsultationBusy(true);
+    try {
+      const created = await submitRequest({
+        fullName: text("fullName"),
+        phone: text("phone"),
+        email: text("email"),
+        county: "",
+        town: text("location"),
+        divisionId: "davis-portfolio",
+        divisionName: "Davis Portfolio",
+        serviceId: `davis-${areaSlug}`,
+        serviceName: `Davis consultation: ${area}`,
+        description: text("challenge"),
+        divisionDetails: { source: "Davis portfolio", consultation_area: area },
+      });
+      setConsultationRef(created.ref);
+      form.reset();
+      setRequirement("");
+    } catch (error) {
+      setConsultationError(error instanceof Error ? error.message : "Unable to submit your request. Please try again.");
+    } finally {
+      setConsultationBusy(false);
+    }
+  };
 
   return <div className="dvs">
     {isDraft && <div className="dvs-wrap dvs-draft"><p className="dvs-status">Draft preview — visible only to you.</p></div>}
@@ -111,7 +153,38 @@ function DavisPage() {
       </article>)}</div>
     </div></section>}
 
-    <section className="dvs-consultation" id="consultation"><div className="dvs-wrap dvs-consult-grid"><div><p className="dvs-kicker">04 / WORK WITH ME</p><h2>{doc.consultation_heading}</h2><p>{doc.consultation_note}</p></div><div className="dvs-consult-form"><label htmlFor="dvs-requirement">WHAT DO YOU NEED HELP WITH?</label><select id="dvs-requirement" value={requirement} onChange={(e) => setRequirement(e.target.value)}><option value="">Select a requirement</option>{doc.consultation_options.filter(Boolean).map((option, i) => <option key={i} value={option}>{option}</option>)}</select><div className="dvs-contact-actions">{whatsapp && <a className="dvs-primary-action" href={whatsapp} target="_blank" rel="noopener noreferrer"><MessageCircle size={18}/> WhatsApp <ArrowUpRight size={18}/></a>}{email && <a className="dvs-outline-action" href={email}><Mail size={18}/> Email me <ArrowUpRight size={18}/></a>}</div>{doc.contact_phone && <a className="dvs-phone" href={`tel:${phone}`}><Phone size={15}/> {doc.contact_phone}</a>}{doc.contact_note && <p className="dvs-contact-note">{doc.contact_note}</p>}</div></div></section>
+    <section className="dvs-consultation" id="consultation"><div className="dvs-wrap dvs-consult-grid">
+      <div><p className="dvs-kicker">04 / WORK WITH ME</p><h2>{doc.consultation_heading}</h2><p>{doc.consultation_note}</p></div>
+      <div className="dvs-consult-form">
+        <form className="dvs-contact-request-form" onSubmit={onConsultationSubmit}>
+          <label className="dvs-form-field" htmlFor="dvs-requirement"><span>Consultation area</span>
+            <select id="dvs-requirement" name="requirement" value={requirement} onChange={(e) => setRequirement(e.target.value)} required>
+              <option value="">Select a requirement</option>{doc.consultation_options.filter(Boolean).map((option, i) => <option key={i} value={option}>{option}</option>)}
+            </select>
+          </label>
+          <div className="dvs-form-grid">
+            <label className="dvs-form-field"><span>Your name</span><input className="dvs-form-control" name="fullName" autoComplete="name" maxLength={100} required /></label>
+            <label className="dvs-form-field"><span>Contact number</span><input className="dvs-form-control" name="phone" type="tel" autoComplete="tel" maxLength={20} required /></label>
+          </div>
+          <div className="dvs-form-grid">
+            <label className="dvs-form-field"><span>Email (optional)</span><input className="dvs-form-control" name="email" type="email" autoComplete="email" maxLength={255} /></label>
+            <label className="dvs-form-field"><span>Location (optional)</span><input className="dvs-form-control" name="location" maxLength={100} autoComplete="address-level2" /></label>
+          </div>
+          <label className="dvs-form-field"><span>Short description</span><textarea className="dvs-form-control" name="challenge" rows={3} maxLength={1000} required /></label>
+          <Button className="dvs-submit" type="submit" disabled={consultationBusy}>
+            {consultationBusy ? "Sending…" : "Send consultation request"} <ArrowUpRight size={16} />
+          </Button>
+        </form>
+        {consultationError && <p className="dvs-form-error" role="alert">{consultationError}</p>}
+        {consultationRef && <p className="dvs-form-success" role="status">Request saved. Keep this reference: <strong>{consultationRef}</strong></p>}
+        {(whatsapp || email) && <div className="dvs-contact-actions" aria-label="Other contact options">
+          {whatsapp && <a className="dvs-outline-action" href={whatsapp} target="_blank" rel="noopener noreferrer"><MessageCircle size={18}/> WhatsApp <ArrowUpRight size={18}/></a>}
+          {email && <a className="dvs-outline-action" href={email}><Mail size={18}/> Email <ArrowUpRight size={18}/></a>}
+        </div>}
+        {doc.contact_phone && <a className="dvs-phone" href={`tel:${phone}`}><Phone size={15}/> {doc.contact_phone}</a>}
+        {doc.contact_note && <p className="dvs-contact-note">{doc.contact_note}</p>}
+      </div>
+    </div></section>
     <footer className="dvs-foot"><div className="dvs-wrap"><span>{doc.hero_name}</span><span>© {new Date().getFullYear()} / PERSONAL PORTFOLIO</span><a href="#top">BACK TO TOP ↑</a></div></footer>
   </div>;
 }

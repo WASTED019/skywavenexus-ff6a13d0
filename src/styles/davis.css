@@ -1,6 +1,6 @@
 /* Davis portfolio palette, isolated from the SKYWAVE site. */
 .dvs {
-  --dvs-bg:#12151A; --dvs-surface:#1A1F26; --dvs-ink:#E9E7DE; --dvs-muted:#8B939C; --dvs-accent:#E8A33D; --dvs-border:#2A2F37;
+  --dvs-bg:#12151A; --dvs-surface:#1A1F26; --dvs-ink:#E9E7DE; --dvs-muted:#8B939C; --dvs-accent:#E8A33D; --dvs-border:#2A2F37; --dvs-danger:#F28B82;
   --dvs-light:#EEF0F0; --dvs-light-surface:#E4E7E7; --dvs-light-ink:#12151A; --dvs-light-muted:#5B6066; --dvs-light-link:#A8651E; --dvs-light-border:#D4D7D6;
   background:var(--dvs-bg); color:var(--dvs-ink); font-family:"IBM Plex Sans",sans-serif; font-size:16px; line-height:1.6; min-height:100vh; -webkit-font-smoothing:antialiased;
 }
@@ -90,6 +90,16 @@
 .dvs .dvs-consult-form {border-top:1px solid var(--dvs-border);padding-top:25px}
 .dvs .dvs-consult-form label {display:block;font-size:11px;font-weight:600;color:var(--dvs-accent);margin-bottom:12px}
 .dvs .dvs-consult-form select {width:100%;appearance:auto;background:var(--dvs-bg);border:1px solid var(--dvs-border);color:var(--dvs-ink);padding:14px;font:inherit;border-radius:0}
+.dvs .dvs-contact-request-form {display:grid;gap:14px}
+.dvs .dvs-consult-form .dvs-form-field {display:grid;gap:6px;margin:0;color:var(--dvs-muted);font-size:12px}
+.dvs .dvs-consult-form .dvs-form-field span {font-weight:600;color:var(--dvs-ink)}
+.dvs .dvs-form-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.dvs .dvs-form-control {width:100%;min-width:0;font:inherit;font-size:14px;padding:12px;border:1px solid var(--dvs-border);background:var(--dvs-bg);color:var(--dvs-ink);border-radius:0}
+.dvs textarea.dvs-form-control {min-height:110px;resize:vertical}
+.dvs .dvs-submit {display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;width:max-content;max-width:100%;padding:11px 18px;border:1px solid var(--dvs-accent);border-radius:0;background:var(--dvs-accent);color:var(--dvs-bg);font-size:13px;font-weight:600}
+.dvs .dvs-submit:disabled {opacity:.55;cursor:not-allowed}
+.dvs .dvs-form-error {margin-top:14px;color:var(--dvs-danger);font-size:13px}
+.dvs .dvs-form-success {margin-top:14px;padding:12px;border:1px solid var(--dvs-border);color:var(--dvs-ink);font-size:13px;overflow-wrap:anywhere}
 .dvs .dvs-phone {display:inline-flex;align-items:center;gap:10px;font-size:13px;margin-top:25px;color:var(--dvs-muted)}
 .dvs .dvs-contact-note {font-size:12px;color:var(--dvs-muted);margin-top:14px}
 .dvs .dvs-foot {border-top:1px solid var(--dvs-border);padding:28px 0;color:var(--dvs-muted);font-size:11px}
@@ -107,7 +117,7 @@
  .dvs .dvs-portrait img {height:auto;object-fit:contain}.dvs .dvs-photo-label {position:static;display:block}
  .dvs .dvs-case-image,.dvs .dvs-case-feature .dvs-case-image {aspect-ratio:auto}.dvs .dvs-case-image img {height:auto;object-fit:contain}
  .dvs .dvs-impact {grid-template-columns:repeat(2,minmax(0,1fr))}.dvs .dvs-metric {padding:22px 12px;border-bottom:1px solid var(--dvs-border)}.dvs .dvs-metric:first-child {padding-left:12px}.dvs .dvs-metric:nth-child(2n) {border-right:0}
- .dvs .dvs-section,.dvs .dvs-work,.dvs .dvs-consultation {padding:64px 0}.dvs .dvs-section-heading {display:block}.dvs .dvs-section-heading>p {margin-top:16px}.dvs .dvs-pillar-grid,.dvs .dvs-case-grid,.dvs .dvs-about-grid,.dvs .dvs-consult-grid {grid-template-columns:1fr}.dvs .dvs-pillar {min-height:260px}.dvs .dvs-pillar h3 {margin-top:28px}.dvs .dvs-case-feature {grid-row:auto}.dvs .dvs-consult-grid {gap:34px}
+  .dvs .dvs-section,.dvs .dvs-work,.dvs .dvs-consultation {padding:64px 0}.dvs .dvs-section-heading {display:block}.dvs .dvs-section-heading>p {margin-top:16px}.dvs .dvs-pillar-grid,.dvs .dvs-case-grid,.dvs .dvs-about-grid,.dvs .dvs-consult-grid,.dvs .dvs-form-grid {grid-template-columns:1fr}.dvs .dvs-pillar {min-height:260px}.dvs .dvs-pillar h3 {margin-top:28px}.dvs .dvs-case-feature {grid-row:auto}.dvs .dvs-consult-grid {gap:34px}
  .dvs .dvs-bg-grid {grid-template-columns:1fr}.dvs .dvs-dispatch {grid-template-columns:minmax(0,1fr)}.dvs .dvs-dispatch:nth-child(even) .dvs-dispatch-photo {order:0}.dvs .dvs-dispatch-photo {min-height:0;aspect-ratio:auto}.dvs .dvs-dispatch-photo img {height:auto;object-fit:contain}.dvs .dvs-dispatch-copy {padding:22px;overflow-wrap:anywhere}.dvs .dvs-dispatch h3 {margin:25px 0 16px}
 }
 /* Password editor uses the same isolated palette. */

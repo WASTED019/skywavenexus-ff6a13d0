@@ -14,3 +14,4 @@
 - Send password-reset emails only through a super-admin-authenticated action after approval; public reset requests may queue only after a confirmed email session.
 - Keep paid assistant chat behind server-validated bearer authentication; this prevents anonymous callers from consuming metered model usage.
 - Keep admin saved-content history in a private, database-triggered snapshot table; restore through existing CMS write functions so their role checks remain authoritative.
+- Route public service-request submissions through one Zod-validated TanStack server function using the publishable database client and existing insert-only row rules; keep optional attachment uploads in the browser after the request is created.

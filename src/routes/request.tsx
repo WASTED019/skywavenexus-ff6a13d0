@@ -1,13 +1,13 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
+import { Button } from "@/components/ui/button";
 import { useLiveServiceLines } from "@/lib/cms";
 import { publicServiceLineViews } from "@/lib/service-lines";
-import { submitServiceRequest } from "@/lib/requests";
+import { useSubmitServiceRequest } from "@/lib/requests";
 import { whatsappLink } from "@/lib/whatsapp";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { z } from "zod";
 import { CheckCircle2, MessageCircle } from "lucide-react";
 
 const searchSchema = z.object({
@@ -40,6 +40,7 @@ const counties = ["Nyeri","Nairobi","Kiambu","Murang'a","Kirinyaga","Embu","Meru
 function RequestPage() {
   const search = Route.useSearch();
   const navigate = useNavigate();
+  const submitRequest = useSubmitServiceRequest();
   const [submitted, setSubmitted] = useState<{ ref: string } | null>(null);
   const [submitError, setSubmitError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -53,8 +54,17 @@ function RequestPage() {
 
   const live = useLiveServiceLines();
   const lines = useMemo(() => publicServiceLineViews(live), [live]);
-  const division = useMemo(() => lines.find((l) => l.id === divisionId), [lines, divisionId]);
-  const service = useMemo(() => division?.services.find((s) => s.id === serviceId), [division, serviceId]);
+  const serviceOptions = useMemo(() => lines.flatMap((line) => line.services.map((service) => ({
+    key: JSON.stringify([line.id, service.id]),
+    line,
+    service,
+  }))), [lines]);
+  const selectedService = useMemo(
+    () => serviceOptions.find((option) => option.line.id === divisionId && option.service.id === serviceId),
+    [serviceOptions, divisionId, serviceId],
+  );
+  const division = selectedService?.line;
+  const service = selectedService?.service;
 
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -62,32 +72,10 @@ function RequestPage() {
     e.preventDefault();
     setSubmitError("");
     const fd = new FormData(e.currentTarget);
-    const data = Object.fromEntries(fd.entries()) as Record<string, string>;
-
-    const baseSchema = z.object({
-      fullName: z.string().trim().min(2, "Full name is required").max(100),
-      phone: z.string().trim().min(7, "Phone is required").max(20),
-      whatsapp: z.string().trim().min(7, "WhatsApp number is required").max(20),
-      email: z.string().trim().email("Valid email required").max(255),
-      county: z.string().min(1, "County is required"),
-      town: z.string().trim().min(1, "Town/location is required").max(100),
-      clientType: z.string().min(1, "Select a client type"),
-      divisionId: z.string().min(1, "Select a service line"),
-      serviceId: z.string().min(1, "Select a service"),
-      description: z.string().trim().min(10, "Describe what you need (min 10 chars)").max(2000),
-      urgency: z.enum(["Low","Medium","High"]),
-      followUpMethod: z.enum(["WhatsApp","Phone call","Email"]),
-      followUpDate: z.string().optional(),
-      consent: z.literal("on", { message: "Consent is required" }),
-    });
-
-    const parsed = baseSchema.safeParse({ ...data, divisionId, serviceId });
-    if (!parsed.success) {
-      const errs: Record<string, string> = {};
-      for (const issue of parsed.error.issues) errs[issue.path.join(".")] = issue.message;
-      setErrors(errs);
-      return;
-    }
+    const text = (name: string) => {
+      const value = fd.get(name);
+      return typeof value === "string" ? value : "";
+    };
     setErrors({});
 
     const divisionDetails: Record<string, string> = {};
@@ -106,22 +94,22 @@ function RequestPage() {
 
     setBusy(true);
     try {
-      const created = await submitServiceRequest({
-        fullName: parsed.data.fullName,
-        phone: parsed.data.phone,
-        whatsapp: parsed.data.whatsapp,
-        email: parsed.data.email,
-        county: parsed.data.county,
-        town: parsed.data.town,
-        clientType: parsed.data.clientType,
+      const created = await submitRequest({
+        fullName: text("fullName"),
+        phone: text("phone"),
+        whatsapp: text("whatsapp"),
+        email: text("email"),
+        county: text("county"),
+        town: text("town"),
+        clientType: text("clientType"),
         divisionId,
-        divisionName: div?.title || "",
+        divisionName: div.title,
         serviceId,
-        serviceName: svc?.name || "",
-        description: parsed.data.description,
-        urgency: parsed.data.urgency,
-        followUpMethod: parsed.data.followUpMethod,
-        followUpDate: parsed.data.followUpDate,
+        serviceName: svc.name,
+        description: text("description"),
+        urgency: text("urgency") as "Low" | "Medium" | "High",
+        followUpMethod: text("followUpMethod") as "WhatsApp" | "Phone call" | "Email" | "",
+        followUpDate: text("followUpDate"),
         divisionDetails,
         file,
       });
@@ -153,7 +141,7 @@ function RequestPage() {
             <div className="mt-6 rounded-xl border border-brand-blue/30 bg-brand-blue/5 p-4 text-left text-sm">
               <div className="font-semibold text-brand-navy">Tip: create an account for easier follow-up</div>
               <p className="mt-1 text-muted-foreground">
-                You don't need an account to submit a request — our team will follow up via phone, WhatsApp, or email using the details you provided. If you'd like to track this request, receive updates, and message us back in one place, create a free account.
+                You don't need an account to submit a request — our team will follow up using the contact number and any additional details you provided. If you'd like to track this request, receive updates, and message us back in one place, create a free account.
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <Link to="/sign-up" className="rounded-md bg-brand-blue px-4 py-2 text-xs font-semibold text-white">Create account</Link>
@@ -184,140 +172,136 @@ function RequestPage() {
         </div>
       </section>
 
-      <form onSubmit={onSubmit} className="mx-auto w-full max-w-5xl space-y-8 px-4 py-12">
+      <form onSubmit={onSubmit} className="mx-auto w-full max-w-5xl space-y-6 px-4 py-12">
         <fieldset className="rounded-2xl border bg-card p-6 shadow-soft">
-          <legend className="px-2 text-sm font-semibold text-brand-blue">What you need</legend>
+          <legend className="px-2 text-sm font-semibold text-brand-blue">Start with the essentials</legend>
           <div className="grid gap-5 md:grid-cols-2">
-            <Field label="Service Line" error={errors.divisionId}>
-              <select
-                value={divisionId}
-                onChange={(e) => { setDivisionId(e.target.value); setServiceId(""); navigate({ to: "/request", search: { division: e.target.value, service: undefined } }); }}
-                className="input"
-              >
-                <option value="">Select a service line</option>
-                {lines.map((d) => <option key={d.id} value={d.id}>{d.title}</option>)}
-              </select>
+            <Field label="Your name">
+              <input name="fullName" className="input" maxLength={100} autoComplete="name" required />
+            </Field>
+            <Field label="Contact number">
+              <input name="phone" type="tel" className="input" maxLength={20} autoComplete="tel" required />
             </Field>
             <Field label="Service" error={errors.serviceId}>
               <select
-                value={serviceId}
-                onChange={(e) => { setServiceId(e.target.value); navigate({ to: "/request", search: { division: divisionId, service: e.target.value } }); }}
+                name="selectedService"
+                value={selectedService?.key ?? ""}
+                onChange={(e) => {
+                  const option = serviceOptions.find((item) => item.key === e.target.value);
+                  const nextDivision = option?.line.id ?? "";
+                  const nextService = option?.service.id ?? "";
+                  setDivisionId(nextDivision);
+                  setServiceId(nextService);
+                  navigate({ to: "/request", search: { division: nextDivision || undefined, service: nextService || undefined } });
+                }}
                 className="input"
-                disabled={!division}
+                required
               >
-                <option value="">{division ? "Select a service" : "Select service line first"}</option>
-                {division?.services.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                <option value="">Select a service</option>
+                {lines.map((line) => (
+                  <optgroup key={line.id} label={line.title}>
+                    {line.services.map((item) => (
+                      <option key={`${line.id}:${item.id}`} value={JSON.stringify([line.id, item.id])}>{item.name}</option>
+                    ))}
+                  </optgroup>
+                ))}
               </select>
             </Field>
+            {service && (
+              <p className="self-end rounded-lg bg-secondary p-3 text-sm">
+                <strong>{service.name}:</strong> {service.explanation}
+              </p>
+            )}
           </div>
-          {service && (
-            <p className="mt-3 rounded-lg bg-secondary p-3 text-sm">
-              <strong>{service.name}:</strong> {service.explanation}
-            </p>
-          )}
-        </fieldset>
-
-        <fieldset className="rounded-2xl border bg-card p-6 shadow-soft">
-          <legend className="px-2 text-sm font-semibold text-brand-blue">Your details</legend>
-          <div className="grid gap-5 md:grid-cols-2">
-            <Field label="Full name" error={errors.fullName}><input name="fullName" className="input" maxLength={100} required /></Field>
-            <Field label="Phone number" error={errors.phone}><input name="phone" type="tel" className="input" maxLength={20} required /></Field>
-            <Field label="WhatsApp number" error={errors.whatsapp}><input name="whatsapp" type="tel" className="input" maxLength={20} required /></Field>
-            <Field label="Email address" error={errors.email}><input name="email" type="email" className="input" maxLength={255} required /></Field>
-            <Field label="County" error={errors.county}>
-              <select name="county" className="input" required>
-                <option value="">Select county</option>
-                {counties.map((c) => <option key={c} value={c}>{c}</option>)}
-              </select>
-            </Field>
-            <Field label="Town / location" error={errors.town}><input name="town" className="input" maxLength={100} required /></Field>
-            <Field label="Type of client" error={errors.clientType}>
-              <select name="clientType" className="input" required>
-                <option value="">Select type</option>
-                {clientTypes.map((c) => <option key={c} value={c}>{c}</option>)}
-              </select>
-            </Field>
-          </div>
-        </fieldset>
-
-        <fieldset className="rounded-2xl border bg-card p-6 shadow-soft">
-          <legend className="px-2 text-sm font-semibold text-brand-blue">Request details</legend>
-          <Field label="Describe what you need" error={errors.description}>
-            <textarea name="description" rows={4} className="input" maxLength={2000} required />
+          <Field label="Short description">
+            <textarea name="description" rows={3} className="input" maxLength={1000} required />
           </Field>
-          <div className="mt-5 grid gap-5 md:grid-cols-3">
-            <Field label="Urgency level" error={errors.urgency}>
-              <select name="urgency" className="input" required defaultValue="Medium">
-                <option>Low</option><option>Medium</option><option>High</option>
-              </select>
-            </Field>
-            <Field label="Preferred follow-up" error={errors.followUpMethod}>
-              <select name="followUpMethod" className="input" required defaultValue="WhatsApp">
-                <option>WhatsApp</option><option>Phone call</option><option>Email</option>
-              </select>
-            </Field>
-            <Field label="Preferred follow-up date">
-              <input name="followUpDate" type="date" className="input" />
-            </Field>
+          <p className="mt-3 text-xs text-muted-foreground">We'll use the contact details you share to follow up about this request.</p>
+        </fieldset>
+
+        <details className="rounded-2xl border bg-card p-6 shadow-soft">
+          <summary className="cursor-pointer text-sm font-semibold text-brand-blue">Additional details (optional)</summary>
+          <div className="mt-5 space-y-6">
+            <div className="grid gap-5 md:grid-cols-2">
+              <Field label="Email address (optional)"><input name="email" type="email" className="input" maxLength={255} autoComplete="email" /></Field>
+              <Field label="WhatsApp number, if different (optional)"><input name="whatsapp" type="tel" className="input" maxLength={20} /></Field>
+              <Field label="County (optional)">
+                <select name="county" className="input" defaultValue="">
+                  <option value="">Select county</option>
+                  {counties.map((county) => <option key={county} value={county}>{county}</option>)}
+                </select>
+              </Field>
+              <Field label="Town / location (optional)"><input name="town" className="input" maxLength={100} autoComplete="address-level2" /></Field>
+              <Field label="Type of client (optional)">
+                <select name="clientType" className="input" defaultValue="">
+                  <option value="">Select type</option>
+                  {clientTypes.map((clientType) => <option key={clientType} value={clientType}>{clientType}</option>)}
+                </select>
+              </Field>
+              <Field label="Urgency (optional)">
+                <select name="urgency" className="input" defaultValue="Medium">
+                  <option>Low</option><option>Medium</option><option>High</option>
+                </select>
+              </Field>
+              <Field label="Preferred follow-up (optional)">
+                <select name="followUpMethod" className="input" defaultValue="">
+                  <option value="">No preference</option><option>WhatsApp</option><option>Phone call</option><option>Email</option>
+                </select>
+              </Field>
+              <Field label="Preferred follow-up date (optional)"><input name="followUpDate" type="date" className="input" /></Field>
+            </div>
+
+            {(divisionId === "food-safety" || divisionId === "value-addition") && (
+              <DynamicSection title="Food Industry details (optional)">
+                <Field label="Type of food business"><input name="dd_foodBusinessType" className="input" /></Field>
+                <Field label="Product handled"><input name="dd_product" className="input" /></Field>
+                <Field label="Existing permits or certification?"><input name="dd_permits" className="input" placeholder="Yes / No / Which" /></Field>
+                <Field label="Number of staff to be trained"><input name="dd_staffCount" type="number" min={0} className="input" /></Field>
+                <Field label="What do you need?">
+                  <select name="dd_needType" className="input">
+                    <option value="">Select</option><option>Documents</option><option>Training</option><option>Audit</option><option>Full setup</option>
+                  </select>
+                </Field>
+                <Field label="Existing SOPs or records?"><input name="dd_existingSops" className="input" placeholder="Yes / No / Partially" /></Field>
+              </DynamicSection>
+            )}
+            {divisionId === "isp-connectivity" && (
+              <DynamicSection title="Connectivity details (optional)">
+                <Field label="Exact location or landmark"><input name="dd_location" className="input" /></Field>
+                <Field label="Number of users / devices"><input name="dd_users" type="number" min={0} className="input" /></Field>
+                <Field label="Current internet provider (if any)"><input name="dd_currentISP" className="input" /></Field>
+                <Field label="Main problem">
+                  <select name="dd_mainProblem" className="input">
+                    <option value="">Select</option>
+                    <option>Slow internet</option><option>No coverage</option><option>Router issue</option>
+                    <option>Hotspot setup</option><option>Printer issue</option><option>CCTV/network setup</option><option>Other</option>
+                  </select>
+                </Field>
+                <Field label="Reliable power available?"><input name="dd_power" className="input" placeholder="Yes / No" /></Field>
+                <Field label="Need a site survey?"><input name="dd_siteSurvey" className="input" placeholder="Yes / No" /></Field>
+              </DynamicSection>
+            )}
+
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold text-foreground/80" htmlFor="request-upload">Attachment (optional)</label>
+              <input
+                id="request-upload"
+                name="upload"
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/gif,application/pdf,.doc,.docx,.xls,.xlsx"
+                className="block w-full text-sm"
+              />
+              <p className="mt-2 text-xs text-muted-foreground">Images, PDF, or Office docs only. Max 10 MB.</p>
+            </div>
           </div>
-        </fieldset>
-
-        {(divisionId === "food-safety" || divisionId === "value-addition") && (
-          <DynamicSection title="Food Industry details">
-            <Field label="Type of food business"><input name="dd_foodBusinessType" className="input" /></Field>
-            <Field label="Product handled"><input name="dd_product" className="input" /></Field>
-            <Field label="Existing permits or certification?"><input name="dd_permits" className="input" placeholder="Yes / No / Which" /></Field>
-            <Field label="Number of staff to be trained"><input name="dd_staffCount" type="number" min={0} className="input" /></Field>
-            <Field label="What do you need?">
-              <select name="dd_needType" className="input">
-                <option value="">Select</option><option>Documents</option><option>Training</option><option>Audit</option><option>Full setup</option>
-              </select>
-            </Field>
-            <Field label="Existing SOPs or records?"><input name="dd_existingSops" className="input" placeholder="Yes / No / Partially" /></Field>
-          </DynamicSection>
-        )}
-        {divisionId === "isp-connectivity" && (
-          <DynamicSection title="Connectivity details">
-            <Field label="Exact location or landmark"><input name="dd_location" className="input" /></Field>
-            <Field label="Number of users / devices"><input name="dd_users" type="number" min={0} className="input" /></Field>
-            <Field label="Current internet provider (if any)"><input name="dd_currentISP" className="input" /></Field>
-            <Field label="Main problem">
-              <select name="dd_mainProblem" className="input">
-                <option value="">Select</option>
-                <option>Slow internet</option><option>No coverage</option><option>Router issue</option>
-                <option>Hotspot setup</option><option>Printer issue</option><option>CCTV/network setup</option><option>Other</option>
-              </select>
-            </Field>
-            <Field label="Reliable power available?"><input name="dd_power" className="input" placeholder="Yes / No" /></Field>
-            <Field label="Need a site survey?"><input name="dd_siteSurvey" className="input" placeholder="Yes / No" /></Field>
-          </DynamicSection>
-        )}
-
-        <fieldset className="rounded-2xl border bg-card p-6 shadow-soft">
-          <legend className="px-2 text-sm font-semibold text-brand-blue">Optional upload</legend>
-          <input
-            name="upload"
-            type="file"
-            accept="image/png,image/jpeg,image/webp,image/gif,application/pdf,.doc,.docx,.xls,.xlsx"
-            className="block w-full text-sm"
-          />
-          <p className="mt-2 text-xs text-muted-foreground">Images, PDF, or Office docs only. Max 10 MB.</p>
-        </fieldset>
-
-        <div className="rounded-2xl border bg-card p-6 shadow-soft">
-          <label className="flex items-start gap-3 text-sm">
-            <input name="consent" type="checkbox" className="mt-1 size-4" />
-            <span>I agree to be contacted by SKYWAVE NEXUS Integrated Solutions regarding this request.</span>
-          </label>
-          {errors.consent && <p className="mt-2 text-xs text-destructive">{errors.consent}</p>}
-        </div>
+        </details>
 
         {submitError && <p className="text-sm text-destructive">{submitError}</p>}
 
         <div className="flex flex-wrap items-center gap-3">
-          <button type="submit" disabled={busy} className="rounded-md bg-brand-blue px-6 py-3 text-sm font-semibold text-white hover:opacity-95 disabled:opacity-60">
+          <Button type="submit" disabled={busy}>
             {busy ? "Submitting…" : "Submit Request"}
-          </button>
+          </Button>
           <a href={whatsappLink()} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-md border px-6 py-3 text-sm font-semibold">
             <MessageCircle className="size-4" /> Or chat on WhatsApp
           </a>

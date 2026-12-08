@@ -26,3 +26,6 @@
 - [x] Create and visually verify the downloadable SkyWave company profile PDF.
 - [ ] Simplify the public header while keeping all existing destinations reachable.
 - [x] End-to-end verify the company profile PDF download and admin undo/saved-version restore flows; fix issues before publishing.
+- [ ] Align Davis display names and hero copy, remove the duplicate tagline and typo, and submit contact inquiries to the existing request inbox.
+- [ ] Require only name, one phone number, service, and a short description on the main service request form; keep all other details optional.
+- [ ] Send each new request alert to daviwaithaks22@gmail.com after a sender domain is configured and verified.
