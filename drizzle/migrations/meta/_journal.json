@@ -120,6 +120,13 @@
       "when": 1796345283708,
       "tag": "0016_cms_content_version_history",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796799553773,
+      "tag": "0017_split_public_showcase_read_access",
+      "breakpoints": true
     }
   ]
 }
