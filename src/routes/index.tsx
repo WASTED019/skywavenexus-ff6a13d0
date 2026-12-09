@@ -62,7 +62,7 @@ function HomePage() {
             <h1 className="text-3xl font-extrabold leading-tight sm:text-4xl md:text-5xl">{heroTitle}</h1>
             <p className="mt-4 text-lg font-medium text-white/90">{heroSubtitle}</p>
             <p className="mt-3 max-w-xl text-white/85">{heroBody}</p>
-            <div className="mt-7 flex flex-wrap gap-3">
+            <div className="mt-7 flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap">
               <a href={primaryBtnLink} className="rounded-md bg-white px-5 py-3 text-sm font-semibold text-brand-navy shadow-soft hover:bg-white/90">
                 {primaryBtn}
               </a>
@@ -94,13 +94,17 @@ function HomePage() {
             const Icon = iconFor(d.id, d.icon);
             return (
               <div key={d.id} className="bg-card-gradient group rounded-2xl border p-6 shadow-soft transition hover:-translate-y-1 hover:shadow-elegant">
-                {d.image ? (
-                  <img src={d.image} alt={d.title} loading="lazy" className="mb-4 h-32 w-full rounded-xl object-cover" />
-                ) : (
-                  <div className="inline-flex rounded-xl bg-brand-blue/10 p-3 text-brand-blue">
-                    <Icon className="size-6" />
-                  </div>
-                )}
+                <div className="mb-4 h-32 w-full overflow-hidden rounded-xl bg-muted">
+                  {d.image ? (
+                    <img src={d.image} alt={d.title} loading="lazy" className="size-full object-cover" />
+                  ) : (
+                    <div className="flex size-full items-center justify-center">
+                      <div className="inline-flex rounded-xl bg-brand-blue/10 p-3 text-brand-blue">
+                        <Icon className="size-6" />
+                      </div>
+                    </div>
+                  )}
+                </div>
                 <h3 className="mt-4 text-xl font-bold text-brand-navy">{d.title}</h3>
                 <p className="mt-2 text-sm text-muted-foreground">{d.short}</p>
                 <a href={d.link} className="mt-5 inline-flex items-center gap-1 text-sm font-semibold text-brand-blue hover:underline">

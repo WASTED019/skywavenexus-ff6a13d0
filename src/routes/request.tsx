@@ -9,6 +9,7 @@ import { whatsappLink } from "@/lib/whatsapp";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { CheckCircle2, MessageCircle } from "lucide-react";
+import { z } from "zod";
 
 const searchSchema = z.object({
   division: z.string().optional(),

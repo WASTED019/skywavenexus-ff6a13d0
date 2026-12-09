@@ -29,3 +29,5 @@
 - [ ] Align Davis display names and hero copy, remove the duplicate tagline and typo, and submit contact inquiries to the existing request inbox.
 - [ ] Require only name, one phone number, service, and a short description on the main service request form; keep all other details optional.
 - [ ] Send each new request alert to daviwaithaks22@gmail.com after a sender domain is configured and verified.
+- [ ] Replace the ten homepage slides, service-line and Selected Work images, and Settings logo with the supplied compressed files.
+- [ ] Fix homepage hero layout shift, public Selected Work loading failures, and Request a Service button contrast from mobile PageSpeed findings.

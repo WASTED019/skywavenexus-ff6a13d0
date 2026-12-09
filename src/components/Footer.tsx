@@ -67,7 +67,7 @@ export function Footer() {
         <div>
           <h2 className="text-sm font-semibold uppercase tracking-wider opacity-90">Get a Quotation</h2>
           <p className="mt-3 text-sm opacity-90">Tell us what you need and our team will follow up.</p>
-          <Link to="/request" className="mt-4 inline-flex rounded-md bg-brand-bright px-4 py-2 text-sm font-semibold text-white hover:opacity-95">
+          <Link to="/request" className="mt-4 inline-flex rounded-md bg-background px-4 py-2 text-sm font-semibold text-brand-navy hover:bg-background/90">
             Request a Service
           </Link>
         </div>

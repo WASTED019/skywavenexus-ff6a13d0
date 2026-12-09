@@ -39,10 +39,15 @@ export function Header() {
   const activeClass = { className: "rounded-md px-3 py-2 text-sm font-semibold text-brand-blue bg-accent" };
   const logoSrc = settings.logo_url || logo;
   const socialAccounts = readSocialSettings(settings.social_links);
+  const showSocialAccounts = socialAccounts.some((account) => account.handle.trim());
 
   return (
     <header className="sticky top-0 z-40 border-b bg-background/85 backdrop-blur">
-      {socialAccounts.some((a) => a.handle.trim()) && <div className="border-b bg-secondary text-secondary-foreground"><div className="mx-auto max-w-7xl px-4"><SocialAccounts accounts={socialAccounts} className="skywave-social-strip" /></div></div>}
+      <div className={`min-h-8 border-b ${showSocialAccounts ? "bg-secondary text-secondary-foreground" : "border-transparent"}`}>
+        <div className="mx-auto min-h-8 max-w-7xl px-4">
+          {showSocialAccounts && <SocialAccounts accounts={socialAccounts} className="skywave-social-strip" />}
+        </div>
+      </div>
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3">
         <Link to="/" className="flex items-center gap-3">
           <img src={logoSrc} alt="SKYWAVE NEXUS Integrated Solutions logo" className="h-11 w-11 object-contain" />
